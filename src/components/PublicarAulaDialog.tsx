@@ -4,6 +4,7 @@ import { aulasController, ejerciciosController } from "@/services/dbService"
 import { copyPinToClipboard, formatPin, generarPinAula } from "@/services/pinService"
 import { MAX_EJERCICIOS_AULA } from "@/models/limites"
 import type { Exercise } from "@/models/types"
+import type { LetraParalelo } from "@/models/sesionDocente"
 
 type Paso =
   | { tipo: "elegir" }
@@ -18,7 +19,14 @@ export interface OpcionPublicar {
   ejercicio: Exercise
 
   publicado: boolean
+
+  // Versiones para paralelos del mismo ejercicio; `version` es la que está abierta en el asistente
+  versiones?: Partial<Record<LetraParalelo, Exercise>>
+
+  version?: LetraParalelo
 }
+
+const LETRAS: LetraParalelo[] = ["A", "B", "C"]
 
 export default function PublicarAulaDialog({
   onClose,
@@ -32,7 +40,7 @@ export default function PublicarAulaDialog({
   // Desde el asistente: ejercicios del chat para elegir. Sin opciones se publica el ejercicio activo.
   opciones?: OpcionPublicar[]
   seleccionInicial?: string | null
-  onPublicado?: (publicados: { clave: string; ejercicio: Exercise }[]) => void
+  onPublicado?: (publicados: { clave: string; ejercicio: Exercise; version?: LetraParalelo }[]) => void
 }) {
   const [lista] = useState<OpcionPublicar[]>(() => {
     if (opciones) return opciones
@@ -44,7 +52,16 @@ export default function PublicarAulaDialog({
     return inicial ? [inicial.clave] : []
   })
   const conLista = Boolean(opciones && lista.length > 1)
-  const marcados = lista.filter((o) => elegidos.includes(o.clave))
+  const [versionDe, setVersionDe] = useState<Record<string, LetraParalelo>>(() =>
+    Object.fromEntries(lista.filter((o) => o.version).map((o) => [o.clave, o.version as LetraParalelo])),
+  )
+  const letrasDe = (o: OpcionPublicar) => LETRAS.filter((l) => o.versiones?.[l])
+  // El ejercicio que se publica es el de la versión elegida (por defecto, la abierta en el asistente)
+  const resolver = (o: OpcionPublicar) => {
+    const letra = versionDe[o.clave]
+    return { ...o, ejercicio: (letra && o.versiones?.[letra]) || o.ejercicio, version: letra }
+  }
+  const marcados = lista.filter((o) => elegidos.includes(o.clave)).map(resolver)
   const [titulo, setTitulo] = useState(() => marcados[0]?.ejercicio.topic ?? "")
   const [paso, setPaso] = useState<Paso>({ tipo: "elegir" })
   const [copiado, setCopiado] = useState(false)
@@ -89,7 +106,7 @@ export default function PublicarAulaDialog({
       } catch {
         // El PIN igual se muestra en pantalla.
       }
-      onPublicado?.(marcados.map((o, i) => ({ clave: o.clave, ejercicio: res.ejercicios[i] ?? o.ejercicio })))
+      onPublicado?.(marcados.map((o, i) => ({ clave: o.clave, ejercicio: res.ejercicios[i] ?? o.ejercicio, version: o.version })))
       setPaso({ tipo: "listo", pin: res.pin, soloEsteNavegador: res.isOffline })
       return
     }
@@ -190,8 +207,8 @@ export default function PublicarAulaDialog({
                     const marcado = elegidos.includes(opcion.clave)
                     const bloqueado = !marcado && enTope
                     return (
+                      <div key={opcion.clave}>
                       <label
-                        key={opcion.clave}
                         className={`flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors duration-150 ${
                           marcado ? "border-ink-400 bg-ink-50" : "border-sand-200 bg-sand-100/60 hover:bg-sand-100"
                         } ${bloqueado ? "cursor-not-allowed opacity-60" : ""}`}
@@ -207,10 +224,20 @@ export default function PublicarAulaDialog({
                           <span className="block font-semibold text-sand-950">{opcion.ejercicio.topic}</span>
                           <span className="mt-0.5 block text-xs text-sand-600">
                             {opcion.ejercicio.level} · {String(opcion.ejercicio.difficulty)}
+                            {versionDe[opcion.clave] ? ` · Versión ${versionDe[opcion.clave]}` : ""}
                             {opcion.publicado ? " · Ya publicado en otra clase" : ""}
                           </span>
                         </span>
                       </label>
+                      {marcado && letrasDe(opcion).length > 1 && (
+                        <SelectorVersion
+                          letras={letrasDe(opcion)}
+                          elegida={versionDe[opcion.clave]}
+                          deshabilitado={paso.tipo === "publicando"}
+                          onElegir={(letra) => setVersionDe((actual) => ({ ...actual, [opcion.clave]: letra }))}
+                        />
+                      )}
+                      </div>
                     )
                   })}
                 </div>
@@ -226,6 +253,14 @@ export default function PublicarAulaDialog({
                   {lista[0].ejercicio.level} · {String(lista[0].ejercicio.difficulty)}
                 </p>
                 <p className="mt-1 font-semibold text-sand-950">{lista[0].ejercicio.topic}</p>
+                {letrasDe(lista[0]).length > 1 && (
+                  <SelectorVersion
+                    letras={letrasDe(lista[0])}
+                    elegida={versionDe[lista[0].clave]}
+                    deshabilitado={paso.tipo === "publicando"}
+                    onElegir={(letra) => setVersionDe((actual) => ({ ...actual, [lista[0].clave]: letra }))}
+                  />
+                )}
               </div>
             )}
 
@@ -263,6 +298,38 @@ export default function PublicarAulaDialog({
           </div>
         )}
       </section>
+    </div>
+  )
+}
+
+function SelectorVersion({
+  letras,
+  elegida,
+  deshabilitado,
+  onElegir,
+}: {
+  letras: LetraParalelo[]
+  elegida?: LetraParalelo
+  deshabilitado: boolean
+  onElegir: (letra: LetraParalelo) => void
+}) {
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="Versión que se publica">
+      <span className="text-xs font-medium text-sand-600">Publicar la versión:</span>
+      {letras.map((letra) => (
+        <button
+          key={letra}
+          type="button"
+          aria-pressed={elegida === letra}
+          disabled={deshabilitado}
+          onClick={() => onElegir(letra)}
+          className={`min-h-11 min-w-11 rounded-full px-3 text-sm font-semibold transition-colors duration-150 ${
+            elegida === letra ? "bg-ink-950 text-white" : "border border-sand-300 bg-sand-50 text-sand-700 hover:bg-sand-100"
+          }`}
+        >
+          {letra}
+        </button>
+      ))}
     </div>
   )
 }

@@ -17,13 +17,13 @@ Plataforma educativa web (HTTPS y PWA) diseñada para colegios del Ecuador (1ro 
 
 | Integrante | Rol | Responsabilidad Principal |
 | :--- | :--- | :--- |
-| **Ariel Fabricio Chacha Pilco** | Scrum Master, Tech Lead, Frontend e IA | `src/`, `public/`, `api/ai.ts`, `index.html`, configuración de Vite y Vercel |
-| **Melissa Dayana Molina Sierra** | Product Owner, UX/UI | Sistema de diseño ([`docs/design.md`](docs/design.md)) y validación de usabilidad |
-| **Joan Sebastian Santacruz Villamarin** | Backend y Base de Datos | [`supabase/schema.sql`](supabase/schema.sql) (PostgreSQL 3FN, RLS y funciones RPC) |
+| **Ariel Fabricio Chacha Pilco** | Scrum Master, Tech Lead, Frontend e IA | `src/`, `public/`, `api/`, `index.html`, configuración de Vite y Vercel |
+| **Melissa Dayana Molina Sierra** | Product Owner, UX/UI | Sistema de diseño y validación de usabilidad |
+| **Joan Sebastian Santacruz Villamarin** | Backend y Base de Datos | [`supabase/`](supabase) (PostgreSQL 3FN, RLS, funciones RPC y migraciones) |
 
 ---
 
-## 🏛️ Arquitectura Técnica (MVC + Serverless BFF + Supabase v2.0.0)
+## 🏛️ Arquitectura Técnica (MVC + Serverless BFF + Supabase v2.1.0)
 
 * **Capa de Modelos (`src/models/`):**
   * Tipos de dominio ([`types.ts`](src/models/types.ts)), datos semilla ([`seedData.ts`](src/models/seedData.ts)) y estado compartido de sesión docente ([`sesionDocente.ts`](src/models/sesionDocente.ts)).
@@ -31,23 +31,13 @@ Plataforma educativa web (HTTPS y PWA) diseñada para colegios del Ecuador (1ro 
   * [`dbService.ts`](src/services/dbService.ts): Controladores conectados a Supabase PostgreSQL (`authController`, `ejerciciosController`, `planificacionesController`, `aulasController`, `estudianteSocraticoController`, `metricasController`, `reporteController`, `adminController`) con respaldo local determinista.
   * [`aiService.ts`](src/services/aiService.ts): Cliente hacia la función serverless `/api/ai` con *timeout* y *fallback* local determinista.
   * [`pinService.ts`](src/services/pinService.ts): Generación criptográfica (`crypto.getRandomValues`) y validación de códigos PIN de 6 caracteres.
-* **Capa Serverless de IA (`api/ai.ts`):**
-  * Único punto que se comunica con Google Gemini (`GEMINI_API_KEY` en el servidor), aloja los *system prompts* (incluido el candado pedagógico anti-copia), valida entradas, controla CORS y limita peticiones por IP.
-* **Capa de Vistas (`src/views/` y `src/`):**
-  * Carga diferida (`React.lazy` + `<Suspense>`) en [`App.tsx`](src/App.tsx) para [`AsistenteDocente.tsx`](src/views/AsistenteDocente.tsx), [`EditorGuia.tsx`](src/views/EditorGuia.tsx), [`RetoColegio.tsx`](src/views/RetoColegio.tsx), [`SimuladorAdmision.tsx`](src/views/SimuladorAdmision.tsx), [`ReporteInstitucional.tsx`](src/views/ReporteInstitucional.tsx), [`RestablecerClave.tsx`](src/views/RestablecerClave.tsx), [`Portal.tsx`](src/Portal.tsx), [`AdvancedModules.tsx`](src/AdvancedModules.tsx) y [`AdminDashboard.tsx`](src/AdminDashboard.tsx).
-
----
-
-## 📚 Documentación Técnica Centralizada (`docs/`)
-
-Toda la documentación de ingeniería, arquitectura, contratos y auditoría se encuentra centralizada en la carpeta [`docs/`](docs):
-
-* [`docs/AUDITORIA.md`](docs/AUDITORIA.md) — Informe de Auditoría Técnica Integral No Destructiva (cumplimiento del 100 % de las 10 Historias de Usuario — 36/36 pts).
-* [`docs/HOJA_DE_RUTA_INCREMENTAL.md`](docs/HOJA_DE_RUTA_INCREMENTAL.md) — Hoja de ruta de subsanación y evolución por fases verificadas.
-* [`docs/BITACORA_DESARROLLO_Y_METRICAS.md`](docs/BITACORA_DESARROLLO_Y_METRICAS.md) — Bitácora de commits, métricas SRE (SLI/SLO/SLA) y declaración de uso de IA.
-* [`docs/CONTRATO_OPENAPI_Y_RPC_V2.md`](docs/CONTRATO_OPENAPI_Y_RPC_V2.md) — Contrato formal OpenAPI 3.1.0 de `/api/ai` y especificación de las funciones RPC de PostgreSQL.
-* [`docs/AUDITORIA_ESQUEMA_3FN_Y_RLS.md`](docs/AUDITORIA_ESQUEMA_3FN_Y_RLS.md) — Auditoría del esquema relacional en Tercera Forma Normal (3FN) y políticas RLS.
-* [`docs/Documento_Tecnico_v0.1.md`](docs/Documento_Tecnico_v0.1.md) — Documento técnico base del proyecto.
+* **Capa Serverless (`api/`):**
+  * [`ai.ts`](api/ai.ts): Único punto que se comunica con Google Gemini (`GEMINI_API_KEY` en el servidor). Aloja los *system prompts* (incluido el candado pedagógico anti-copia), valida entradas, verifica el origen, limita peticiones por IP y tipo de tarea, y borra datos personales antes de enviar texto al modelo.
+  * [`usuarios.ts`](api/usuarios.ts): Única pieza con la clave `SUPABASE_SERVICE_ROLE_KEY`. Crea cuentas docentes con contraseña temporal de un solo uso y calcula las métricas de uso para administración.
+* **Capa de Vistas (`src/views/`):**
+  * [`App.tsx`](src/App.tsx) solo enruta y carga cada pantalla bajo demanda (`React.lazy` + `<Suspense>`): [`LandingPage`](src/views/LandingPage.tsx), [`PortalAcceso`](src/views/PortalAcceso.tsx), [`PanelDocente`](src/views/PanelDocente.tsx), [`AsistenteDocente`](src/views/AsistenteDocente.tsx), [`EditorGuia`](src/views/EditorGuia.tsx), [`PlanificadorErca`](src/views/PlanificadorErca.tsx), [`ZonaEstudiante`](src/views/ZonaEstudiante.tsx), [`RetoColegio`](src/views/RetoColegio.tsx), [`SimuladorAdmision`](src/views/SimuladorAdmision.tsx), [`ReporteInstitucional`](src/views/ReporteInstitucional.tsx), [`PanelAdministracion`](src/views/PanelAdministracion.tsx), [`CrearClave`](src/views/CrearClave.tsx) y [`RestablecerClave`](src/views/RestablecerClave.tsx).
+* **Base de datos (`supabase/`):**
+  * [`schema.sql`](supabase/schema.sql) es la fuente de verdad del esquema; [`migrations/`](supabase/migrations) guarda los cambios aplicados sobre una base existente, con fecha en el nombre.
 
 ---
 
@@ -67,16 +57,19 @@ pnpm build               # compilación de producción (tsc --noEmit + vite buil
 Copia `.env.example` en `.env`:
 * `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`: URL y clave pública `anon` del proyecto Supabase.
 * `GEMINI_API_KEY`: Clave privada de Google Gemini (leída únicamente en el servidor por `api/ai.ts`, **sin** prefijo `VITE_`).
+* `SUPABASE_SERVICE_ROLE_KEY`: Clave de servicio de Supabase (solo servidor, la usa `api/usuarios.ts`). Da control total de la base: nunca lleva prefijo `VITE_` ni se sube al repositorio.
 
 ---
 
-## 🔑 Accesos del Modo Demo Evaluador
+## 🔑 Accesos de prueba
 
-| Perfil | Mecanismo de Acceso | Credenciales de Prueba |
-| :--- | :--- | :--- |
-| **Docente Demo** | Login Institucional en `/acceso` | `docente@puce.edu.ec` / `demo123` |
-| **Estudiante (Cero PII)** | Ingreso por PIN en `/` o `/acceso` | PIN: **`PISA26`** |
-| **Administración Demo** | Login Institucional (Rol `admin`) | `admin@ecdulearn.edu.ec` / `admin123` |
+| Perfil | Cómo entrar |
+| :--- | :--- |
+| **Estudiante (Cero PII)** | PIN **`PISA26`** en la página de inicio (`/`) o en `/portal`. No pide ningún dato personal. |
+| **Docente** | Cuenta de prueba en `/portal` → *Acceso Docentes*. El equipo entrega las credenciales al evaluador de forma privada. |
+| **Administración** | No existe una cuenta pública. Los administradores se promueven con el procedimiento de [`supabase/migrations/20261027_admin_politicas_rls.sql`](supabase/migrations/20261027_admin_politicas_rls.sql) y reciben una contraseña temporal. |
+
+Las contraseñas nunca se publican en este repositorio.
 
 ---
 

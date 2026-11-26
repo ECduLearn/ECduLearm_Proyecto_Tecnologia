@@ -3,6 +3,9 @@ import { FormEvent, useState } from "react"
 export interface LandingPageProps {
   onEnterApp: () => void
 
+  // Abre el portal con el inicio de sesión docente ya abierto
+  onTeacherLogin: () => void
+
   onStudentEnter: (pin: string) => void
 }
 
@@ -90,7 +93,7 @@ function Marca() {
   )
 }
 
-export function LandingPage({ onEnterApp, onStudentEnter }: LandingPageProps) {
+export default function LandingPage({ onEnterApp, onTeacherLogin, onStudentEnter }: LandingPageProps) {
   const [pin, setPin] = useState("")
   const [pinError, setPinError] = useState("")
   const [buscandoClase, setBuscandoClase] = useState(false)
@@ -187,7 +190,7 @@ export function LandingPage({ onEnterApp, onStudentEnter }: LandingPageProps) {
               <div className="reveal mt-9 flex flex-wrap items-center gap-3" style={{ "--delay": "240ms" } as React.CSSProperties}>
                 <button
                   type="button"
-                  onClick={onEnterApp}
+                  onClick={onTeacherLogin}
                   className="flex min-h-12 items-center gap-2 rounded-full bg-ink-950 px-6 text-[0.95rem] font-semibold text-sand-50 transition-colors duration-150 hover:bg-ink-800 active:translate-y-px focus:outline-none focus-visible:ring-4 focus-visible:ring-ink-200"
                 >
                   Entrar como docente
@@ -314,7 +317,7 @@ export function LandingPage({ onEnterApp, onStudentEnter }: LandingPageProps) {
               </p>
               <button
                 type="button"
-                onClick={onEnterApp}
+                onClick={onTeacherLogin}
                 className="mt-8 flex min-h-12 items-center gap-2 rounded-full bg-ink-950 px-6 text-[0.95rem] font-semibold text-sand-50 transition-colors duration-150 hover:bg-ink-800 active:translate-y-px focus:outline-none focus-visible:ring-4 focus-visible:ring-ink-200"
               >
                 Entrar como docente
@@ -486,7 +489,8 @@ export function LandingPage({ onEnterApp, onStudentEnter }: LandingPageProps) {
                   <p className="mt-2">
                     De acuerdo con el Código de la Niñez y Adolescencia y la LOPDP, ECduLearn no pide, guarda ni procesa
                     información que identifique a un estudiante. El acceso a las actividades y al tutor es solo con un PIN
-                    temporal de 6 caracteres.
+                    temporal de 6 caracteres. Para mejorar la plataforma contamos las visitas de forma anónima, sin
+                    cookies ni datos que identifiquen a nadie.
                   </p>
                 </section>
                 <section>
@@ -501,7 +505,16 @@ export function LandingPage({ onEnterApp, onStudentEnter }: LandingPageProps) {
                   <h3 className="font-semibold text-sand-950">Cómo usamos la inteligencia artificial</h3>
                   <p className="mt-2">
                     El tutor tiene instrucciones que le prohíben entregar resultados o ecuaciones resueltas. Su trabajo es
-                    preguntar y dar pistas para que el estudiante identifique los datos y razone por su cuenta.
+                    preguntar y dar pistas para que el estudiante identifique los datos y razone por su cuenta. Antes de
+                    enviar un mensaje al modelo borramos correos, teléfonos o cédulas que se hayan escrito por error.
+                  </p>
+                </section>
+                <section>
+                  <h3 className="font-semibold text-sand-950">Dónde se procesan los datos</h3>
+                  <p className="mt-2">
+                    La plataforma usa servicios con servidores fuera del Ecuador: Vercel aloja la página, Supabase guarda
+                    la base de datos y Google Gemini genera las respuestas de la IA. A ellos solo llegan datos de cuentas
+                    docentes y resultados anónimos, nunca datos que identifiquen a un estudiante.
                   </p>
                 </section>
                 <section>
@@ -540,6 +553,7 @@ export function LandingPage({ onEnterApp, onStudentEnter }: LandingPageProps) {
             <div>
               <Marca />
               <p className="mt-1">Proyecto de emprendimiento tecnológico · PUCE · Ecuador, 2026</p>
+              <p className="mt-1">Aprendizaje-servicio con la comunidad de Fe y Alegría</p>
             </div>
             <div className="flex items-center gap-2">
               <a href="#privacidad" className="flex min-h-11 items-center rounded-lg px-2 hover:text-sand-950">
@@ -560,7 +574,8 @@ export function LandingPage({ onEnterApp, onStudentEnter }: LandingPageProps) {
           </div>
           <p className="mt-6 border-t border-sand-300 pt-6 text-[0.8125rem] leading-relaxed text-sand-500">
             Ariel Fabricio Chacha Pilco, Scrum Master y Tech Lead · Melissa Dayana Molina Sierra, Product Owner y UX/UI ·
-            Joan Sebastian Santacruz Villamarin, Backend y base de datos. Licencia MIT.
+            Joan Sebastian Santacruz Villamarin, Backend y base de datos. Licencia MIT. Proyecto académico de estudiantes:
+            no es un servicio oficial de la PUCE.
           </p>
         </div>
       </footer>

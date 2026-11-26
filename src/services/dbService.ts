@@ -33,6 +33,17 @@ export function sanitizeInput(input: string): string {
 /**
  * Genera un hash SHA-256 en formato hexadecimal para tokens anónimos de dispositivo.
  */
+/**
+ * Zero-PII: si un estudiante escribe sin querer su correo, teléfono o cédula, no se guarda.
+ * api/ai.ts aplica la misma regla antes de enviar el texto al modelo.
+ */
+export function redactarDatosPersonales(texto: string): string {
+  return texto
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "[correo]")
+    .replace(/(\+?593[\s-]?|\b0)9\d(?:[\s-]?\d){7}\b/g, "[teléfono]")
+    .replace(/\b\d{10}\b/g, "[número de identificación]");
+}
+
 export async function generateDeviceTokenHash(): Promise<string> {
   const raw =
     typeof window !== "undefined"
@@ -317,6 +328,17 @@ async function llamarApiUsuarios<T>(cuerpo: Record<string, unknown>): Promise<{ 
 }
 
 export type EstadoAcceso = "activo" | "pendiente" | "vencida" | "sin_acceso";
+
+// Uso de la plataforma (api/usuarios, acción «uso»): cifras agregadas, sin datos personales
+export interface UsoPlataforma {
+  generadoEn: string;
+  docentes: { total: number; hoy: number; semana: number; mes: number; pendientes: number };
+  estudiantes: { ahora: number; hoy: number; semana: number; mes: number };
+  ultimos30: { ejercicios: number; mensajesTutor: number; copiasBloqueadas: number; pistas: number; retosResueltos: number };
+  aulasActivas: number;
+  serie: { fecha: string; sesiones: number; ejercicios: number; mensajesTutor: number }[];
+  colegios: { id: string; nombre: string; docentes: number; docentesActivos: number; sesiones: number; ejercicios: number }[];
+}
 
 export interface ClaveTemporal {
   clave: string;
@@ -990,6 +1012,7 @@ export interface BorradorPlanificacion {
 }
 
 const BORRADOR_PLAN_KEY = "ecdulearn_borrador_planificacion";
+const EJERCICIO_PARA_PLAN_KEY = "ecdulearn_ejercicio_para_plan";
 
 export const planificacionesController = {
   /** Borrador del planificador: sobrevive a salir de la vista y a recargar la página. */
@@ -999,6 +1022,33 @@ export const planificacionesController = {
       return raw ? (JSON.parse(raw) as BorradorPlanificacion) : null;
     } catch {
       return null;
+    }
+  },
+
+  /** El asistente deja aquí el ejercicio que el docente quiere llevar a la fase de Aplicación. */
+  prepararEjercicioParaPlan(ejercicio: Exercise): void {
+    try {
+      localStorage.setItem(EJERCICIO_PARA_PLAN_KEY, JSON.stringify(ejercicio));
+    } catch {
+      // Sin almacenamiento el planificador abre con su borrador anterior.
+    }
+  },
+
+  /** Lee el ejercicio pendiente sin borrarlo; el planificador lo descarta con descartarEjercicioParaPlan. */
+  leerEjercicioParaPlan(): Exercise | null {
+    try {
+      const raw = localStorage.getItem(EJERCICIO_PARA_PLAN_KEY);
+      return raw ? (JSON.parse(raw) as Exercise) : null;
+    } catch {
+      return null;
+    }
+  },
+
+  descartarEjercicioParaPlan(): void {
+    try {
+      localStorage.removeItem(EJERCICIO_PARA_PLAN_KEY);
+    } catch {
+      // Nada que borrar.
     }
   },
 
@@ -1636,7 +1686,7 @@ export const estudianteSocraticoController = {
       contenido: string;
     }
   ): Promise<void> {
-    const contenido = sanitizeInput(params.contenido).slice(0, 4000);
+    const contenido = redactarDatosPersonales(sanitizeInput(params.contenido)).slice(0, 4000);
     if (!contenido) return;
     await rpcEstudiante("fn_registrar_mensaje", sesion, {
       p_ejercicio_id: params.ejercicioId,
@@ -2442,6 +2492,15 @@ export const adminController = {
       user?.email_institucional
     );
     return { success: true, claveTemporal: res.data, message: "Contraseña temporal generada." };
+  },
+
+  /** Usuarios activos y uso de la plataforma en los últimos 30 días (solo administración). */
+  async getUsoPlataforma(): Promise<{ estado: "ok"; uso: UsoPlataforma } | { estado: "error"; mensaje: string }> {
+    if (!esAdmin()) return { estado: "error", mensaje: ACCESO_DENEGADO_ADMIN };
+    if (!clienteAdmin()) return { estado: "error", mensaje: mensajeApiUsuarios("sin_conexion") };
+    const res = await llamarApiUsuarios<UsoPlataforma>({ accion: "uso" });
+    if ("error" in res) return { estado: "error", mensaje: mensajeApiUsuarios(res.error) };
+    return { estado: "ok", uso: res.data };
   },
 
   /** Estado de acceso de cada usuario (cuenta creada, primer ingreso pendiente o vencido). */

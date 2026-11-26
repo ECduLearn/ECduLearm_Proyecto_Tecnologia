@@ -1,21 +1,21 @@
-import { ReactNode, Suspense, lazy, useEffect } from "react";
-import { LandingPage } from "./LandingPage";
+import { ReactNode, Suspense, lazy, useEffect, useState } from "react";
+import LandingPage from "./views/LandingPage";
 import { BarraDesarrollo, BotonDesarrollo } from "./components/BarraDesarrollo";
 
 // Vistas con carga diferida: la landing no descarga el código del portal, el panel ni la zona del estudiante
-const cargarPortal = () => import("./Portal");
-const cargarZonaEstudiante = () => import("./AutonomousZone");
-const AccessPortal = lazy(() => cargarPortal().then((m) => ({ default: m.AccessPortal })));
-const TeacherDashboard = lazy(() => cargarPortal().then((m) => ({ default: m.TeacherDashboard })));
-const AutonomousZone = lazy(cargarZonaEstudiante);
-const PlanningWorkspace = lazy(() => import("./AdvancedModules").then((m) => ({ default: m.PlanningWorkspace })));
+const cargarPortal = () => import("./views/PortalAcceso");
+const cargarZonaEstudiante = () => import("./views/ZonaEstudiante");
+const PortalAcceso = lazy(cargarPortal);
+const PanelDocente = lazy(() => import("./views/PanelDocente"));
+const ZonaEstudiante = lazy(cargarZonaEstudiante);
+const PlanificadorErca = lazy(() => import("./views/PlanificadorErca"));
 const AdmissionSimulator = lazy(() => import("./views/SimuladorAdmision"));
 const AsistenteDocente = lazy(() => import("./views/AsistenteDocente"));
 const EditorGuia = lazy(() => import("./views/EditorGuia"));
 const ReporteInstitucional = lazy(() => import("./views/ReporteInstitucional"));
 const RestablecerClave = lazy(() => import("./views/RestablecerClave"));
 const CrearClave = lazy(() => import("./views/CrearClave"));
-const AdminDashboard = lazy(() => import("./AdminDashboard").then((m) => ({ default: m.AdminDashboard })));
+const PanelAdministracion = lazy(() => import("./views/PanelAdministracion"));
 // Las guardas usan dbService: se cargan junto con la vista protegida, no con la landing
 const RutaDocente = lazy(() => import("./components/RutasProtegidas").then((m) => ({ default: m.RutaDocente })));
 const RutaEstudiante = lazy(() => import("./components/RutasProtegidas").then((m) => ({ default: m.RutaEstudiante })));
@@ -41,11 +41,20 @@ function App() {
   }, [])
 
   const { view, setView } = useAppRouter()
+  // «Entrar como docente» abre el portal con el inicio de sesión ya desplegado
+  const [loginDocente, setLoginDocente] = useState(false)
 
   if (view === "landing") {
     return (
       <LandingPage
-        onEnterApp={() => setView("portal")}
+        onEnterApp={() => {
+          setLoginDocente(false)
+          setView("portal")
+        }}
+        onTeacherLogin={() => {
+          setLoginDocente(true)
+          setView("portal")
+        }}
         onStudentEnter={(pin) => {
           if (pin) localStorage.setItem("ecdulearm_active_pin", pin)
           setView("student")
@@ -66,24 +75,25 @@ function App() {
   switch (view) {
     case "portal":
       contenido = (
-        <AccessPortal
+        <PortalAcceso
           onStudentEnter={() => setView("student")}
           onTeacherEnter={() => setView("dashboard")}
           onAdminEnter={() => setView("admin")}
           onCambiarClave={() => setView("crear-clave")}
           onBackToLanding={() => setView("landing")}
+          initialLoginOpen={loginDocente}
         />
       )
       break
     case "student":
-      contenido = <AutonomousZone onExit={() => setView("landing")} onSimulator={() => setView("simulator")} />
+      contenido = <ZonaEstudiante onExit={() => setView("landing")} onSimulator={() => setView("simulator")} />
       break
     case "simulator":
       contenido = <AdmissionSimulator onBack={() => setView("student")} />
       break
     case "dashboard":
       contenido = (
-        <TeacherDashboard
+        <PanelDocente
           onExit={() => setView("portal")}
           onCreateContent={() => setView("chat")}
           onOpenPlanner={() => setView("planner")}
@@ -96,14 +106,14 @@ function App() {
       contenido = <ReporteInstitucional onVolver={() => setView("dashboard")} />
       break
     case "planner":
-      contenido = <PlanningWorkspace onBack={() => setView("dashboard")} />
+      contenido = <PlanificadorErca onBack={() => setView("dashboard")} />
       break
     case "editor":
       contenido = <EditorGuia onBack={() => setView("chat")} />
       break
     case "admin":
       contenido = (
-        <AdminDashboard
+        <PanelAdministracion
           onExit={() => setView("portal")}
           onNavigateTeacher={() => setView("dashboard")}
           onNavigateLanding={() => setView("landing")}

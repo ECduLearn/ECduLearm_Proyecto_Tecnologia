@@ -1,12 +1,12 @@
 import { FormEvent, useState } from "react";
-import { socraticTutorAI } from "./services/aiService";
-import { estudianteSocraticoController } from "./services/dbService";
-import { verificarRespuestaLocal } from "./services/respuestas";
-import ZoneIcon from "./components/ZoneIcon";
-import RetoColegio from "./views/RetoColegio";
-import { PREGUNTAS_SIMULADOR } from "./models/seedData";
-import { CATEGORIAS_PRACTICA, type CategoriaPractica } from "./models/practicaLibre";
-import type { SesionEstudiante } from "./models/types";
+import { socraticTutorAI } from "@/services/aiService";
+import { estudianteSocraticoController } from "@/services/dbService";
+import { verificarRespuestaLocal } from "@/services/respuestas";
+import ZoneIcon from "@/components/ZoneIcon";
+import RetoColegio from "./RetoColegio";
+import { PREGUNTAS_SIMULADOR } from "@/models/seedData";
+import { CATEGORIAS_PRACTICA, type CategoriaPractica } from "@/models/practicaLibre";
+import type { SesionEstudiante } from "@/models/types";
 
 type Message = {
   id: number;
@@ -72,14 +72,19 @@ function StudentHeader({
   );
 }
 
-export default function AutonomousZone({
+export default function ZonaEstudiante({
   onExit,
   onSimulator,
 }: {
   onExit: () => void;
   onSimulator: () => void;
 }) {
-  const [view, setView] = useState<"dashboard" | "free" | "school">("dashboard");
+  // Con el PIN de una clase que ya tiene retos se entra directo al reto, sin pasar por el menú
+  const [view, setView] = useState<"dashboard" | "free" | "school">(() => {
+    const actual = estudianteSocraticoController.getSesionActual();
+    const esReto = actual && actual.modo !== "PRACTICA_LIBRE" && actual.modo !== "SIMULADOR_ADMISION";
+    return esReto && actual.ejercicios.length > 0 ? "school" : "dashboard";
+  });
   const [sesion, setSesion] = useState<SesionEstudiante | null>(() => estudianteSocraticoController.getSesionActual());
   const retosAsignados = sesion?.ejercicios.length ?? 0;
   const [newPin, setNewPin] = useState("");

@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useState } from "react";
-import { generateExerciseAI, planErcaAI } from "./services/aiService";
-import type { Exercise } from "./models/types";
-import { ejerciciosController, planificacionesController } from "./services/dbService";
+import { generateExerciseAI, planErcaAI } from "@/services/aiService";
+import type { Exercise } from "@/models/types";
+import { ejerciciosController, planificacionesController } from "@/services/dbService";
 
 type AdvancedIconName =
   | "arrow-left"
@@ -144,7 +144,7 @@ function anioLectivo(): string {
   return `${inicio}–${inicio + 1}`;
 }
 
-export function PlanningWorkspace({ onBack }: { onBack: () => void }) {
+export default function PlanificadorErca({ onBack }: { onBack: () => void }) {
   const [borrador] = useState(() => planificacionesController.getBorrador());
   const [notas, setNotas] = useState(borrador?.notas ?? "");
   const [ejercicioActivo] = useState(() => ejerciciosController.getEjercicioActivo());
@@ -158,7 +158,17 @@ export function PlanningWorkspace({ onBack }: { onBack: () => void }) {
   const [notice, setNotice] = useState("Plan guardado automáticamente");
   const [pisaModalOpen, setPisaModalOpen] = useState(false);
   const [pisaContext, setPisaContext] = useState("");
-  const [ejercicioInsertado, setEjercicioInsertado] = useState<Exercise | null>(borrador?.ejercicio ?? null);
+  // Si viene de «Planificar en ERCA», el ejercicio del asistente entra directo en Aplicación
+  const [ejercicioDelAsistente] = useState(() => planificacionesController.leerEjercicioParaPlan());
+  const [ejercicioInsertado, setEjercicioInsertado] = useState<Exercise | null>(
+    ejercicioDelAsistente ?? borrador?.ejercicio ?? null
+  );
+
+  useEffect(() => {
+    if (!ejercicioDelAsistente) return;
+    planificacionesController.descartarEjercicioParaPlan();
+    setNotice(`Agregamos «${ejercicioDelAsistente.topic}» a la fase de Aplicación.`);
+  }, []);
   const [curso, setCurso] = useState<"1ro BGU" | "2do BGU" | "3ro BGU">(borrador?.curso ?? "2do BGU");
   const [fases, setFases] = useState(borrador?.fases ?? planningPhases);
 
