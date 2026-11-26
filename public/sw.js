@@ -1,7 +1,7 @@
 // Service worker de ECduLearn: la app abre sin conexión y carga rápido con internet lento.
 // Nunca se cachean la API de IA ni Supabase: esos datos siempre van a la red.
-const CACHE = "ecdulearn-v1";
-const SHELL = ["./", "./manifest.json", "./icon.svg"];
+const CACHE = "ecdulearn-v2";
+const SHELL = ["./", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

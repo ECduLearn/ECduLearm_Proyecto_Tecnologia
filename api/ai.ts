@@ -33,7 +33,12 @@ const TOTAL_BUDGET_MS = 16_000;
 const MAX_BODY_BYTES = 32_000;
 const MAX_TEXT = 2_000;
 const MAX_HISTORY = 12;
-const RATE_LIMIT = { windowMs: 60_000, max: 20 };
+// Por IP y por tipo de tarea. Un aula entera comparte la IP pública del colegio: el tutor necesita
+// margen para 35-40 estudiantes; generar ejercicios es cosa de un docente y queda más acotado.
+const RATE_LIMITS = {
+  estudiante: { windowMs: 60_000, max: 120 },
+  docente: { windowMs: 60_000, max: 20 },
+};
 
 // ---------------------------------------------------------------------------
 // System prompts
@@ -107,6 +112,14 @@ function text(value: unknown, field: string, { required = true, max = MAX_TEXT }
   return clean;
 }
 
+// Zero-PII: si un estudiante escribe sin querer su correo, teléfono o cédula, no sale hacia el modelo
+function redactarDatosPersonales(texto: string): string {
+  return texto
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "[correo]")
+    .replace(/(\+?593[\s-]?|\b0)9\d(?:[\s-]?\d){7}\b/g, "[teléfono]")
+    .replace(/\b\d{10}\b/g, "[número de identificación]");
+}
+
 function history(value: unknown): string {
   if (value === undefined) return "";
   if (!Array.isArray(value)) throw new HttpError(422, "invalid_history");
@@ -115,7 +128,7 @@ function history(value: unknown): string {
     .map((item) => {
       const entry = (item ?? {}) as { role?: unknown; text?: unknown };
       // El historial se recorta en lugar de rechazarse: una respuesta larga previa no debe bloquear el chat.
-      const message = typeof entry.text === "string" ? entry.text.trim().slice(0, 1_000) : "";
+      const message = typeof entry.text === "string" ? redactarDatosPersonales(entry.text.trim().slice(0, 1_000)) : "";
       if (!message) return "";
       const who = entry.role === "student" || entry.role === "user" ? "Estudiante" : "Tutor";
       return `${who}: ${message}`;
@@ -153,7 +166,7 @@ function buildPlan(task: Task, input: Record<string, unknown>): PromptPlan {
         user: `Contexto del reto actual: ${text(input.context, "context", { required: false }) || "Razonamiento lógico aplicado"}
 Historial:
 ${history(input.history)}
-Estudiante: ${text(input.message, "message", { max: 1_000 })}
+Estudiante: ${redactarDatosPersonales(text(input.message, "message", { max: 1_000 }))}
 
 Responde como Tutor Socrático:`,
         temperature: 0.5,
@@ -176,7 +189,7 @@ Contexto: ${text(input.context, "context", { required: false }) || "General"}`,
         user: `Pregunta: ${text(input.questionTitle, "questionTitle", { max: 300 })}
 Enunciado: ${text(input.questionPrompt, "questionPrompt")}
 Opción que eligió el estudiante: ${text(input.studentChoice, "studentChoice", { max: 300 })}
-Comentario del estudiante: ${text(input.studentMessage, "studentMessage", { required: false, max: 1_000 })}`,
+Comentario del estudiante: ${redactarDatosPersonales(text(input.studentMessage, "studentMessage", { required: false, max: 1_000 }))}`,
         temperature: 0.5,
         maxOutputTokens: 300,
       };
@@ -188,9 +201,18 @@ Comentario del estudiante: ${text(input.studentMessage, "studentMessage", { requ
 // ---------------------------------------------------------------------------
 
 function isAllowedOrigin(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  if (!origin) return true; // peticiones del mismo origen sin cabecera Origin
-  if (origin === new URL(request.url).origin) return true;
+  // Los navegadores envían Origin en todo POST; Referer cubre los pocos casos en que no.
+  // Sin ninguno de los dos no es la app: curl, bots o llamadas desde otro servidor.
+  const own = new URL(request.url).origin;
+  const origin = request.headers.get("origin") ?? (() => {
+    try {
+      return new URL(request.headers.get("referer") ?? "").origin;
+    } catch {
+      return null;
+    }
+  })();
+  if (!origin) return false;
+  if (origin === own) return true;
   const allowed = (process.env.AI_ALLOWED_ORIGINS ?? "")
     .split(",")
     .map((o) => o.trim())
@@ -201,14 +223,17 @@ function isAllowedOrigin(request: Request): boolean {
 // En memoria por instancia: frena abusos básicos, no es un límite global.
 const hits = new Map<string, number[]>();
 
-function isRateLimited(request: Request): boolean {
+function isRateLimited(request: Request, task: Task): boolean {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const grupo = task === "tutor" || task === "exam-review" ? "estudiante" : "docente";
+  const limite = RATE_LIMITS[grupo];
+  const clave = `${grupo}:${ip}`;
   const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < RATE_LIMIT.windowMs);
+  const recent = (hits.get(clave) ?? []).filter((t) => now - t < limite.windowMs);
   recent.push(now);
-  hits.set(ip, recent);
+  hits.set(clave, recent);
   if (hits.size > 5_000) hits.clear();
-  return recent.length > RATE_LIMIT.max;
+  return recent.length > limite.max;
 }
 
 // ---------------------------------------------------------------------------
@@ -280,7 +305,6 @@ export function GET(): Response {
 export async function POST(request: Request): Promise<Response> {
   try {
     if (!isAllowedOrigin(request)) throw new HttpError(403, "origin_not_allowed");
-    if (isRateLimited(request)) throw new HttpError(429, "rate_limited");
 
     const raw = await request.text();
     if (raw.length > MAX_BODY_BYTES) throw new HttpError(413, "payload_too_large");
@@ -294,6 +318,7 @@ export async function POST(request: Request): Promise<Response> {
 
     const task = body.task as Task;
     if (!TASKS.includes(task)) throw new HttpError(422, "invalid_task");
+    if (isRateLimited(request, task)) throw new HttpError(429, "rate_limited");
     const input = body.input && typeof body.input === "object" ? (body.input as Record<string, unknown>) : {};
     const plan = buildPlan(task, input);
 

@@ -35,9 +35,18 @@ function json(status: number, body: unknown): Response {
 }
 
 function isAllowedOrigin(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  if (!origin) return true;
-  if (origin === new URL(request.url).origin) return true;
+  // Los navegadores envían Origin en todo POST; Referer cubre los pocos casos en que no.
+  // Sin ninguno de los dos no es la app: curl, bots o llamadas desde otro servidor.
+  const own = new URL(request.url).origin;
+  const origin = request.headers.get("origin") ?? (() => {
+    try {
+      return new URL(request.headers.get("referer") ?? "").origin;
+    } catch {
+      return null;
+    }
+  })();
+  if (!origin) return false;
+  if (origin === own) return true;
   const allowed = (process.env.AI_ALLOWED_ORIGINS ?? "")
     .split(",")
     .map((o) => o.trim())

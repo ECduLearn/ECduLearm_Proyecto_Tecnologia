@@ -178,6 +178,8 @@ export function AccessPortal({
   onCambiarClave,
 
   onBackToLanding,
+
+  initialLoginOpen = false,
 }: {
   onStudentEnter: () => void
 
@@ -188,10 +190,13 @@ export function AccessPortal({
   onCambiarClave: () => void
 
   onBackToLanding?: () => void
+
+  // true cuando el docente llega desde «Entrar como docente» de la landing
+  initialLoginOpen?: boolean
 }) {
   const [pin, setPin] = useState("")
 
-  const [loginOpen, setLoginOpen] = useState(false)
+  const [loginOpen, setLoginOpen] = useState(initialLoginOpen)
 
   const [pinError, setPinError] = useState("")
 

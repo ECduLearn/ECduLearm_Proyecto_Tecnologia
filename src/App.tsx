@@ -1,4 +1,4 @@
-import { ReactNode, Suspense, lazy, useEffect } from "react";
+import { ReactNode, Suspense, lazy, useEffect, useState } from "react";
 import { LandingPage } from "./LandingPage";
 import { BarraDesarrollo, BotonDesarrollo } from "./components/BarraDesarrollo";
 
@@ -41,11 +41,20 @@ function App() {
   }, [])
 
   const { view, setView } = useAppRouter()
+  // «Entrar como docente» abre el portal con el inicio de sesión ya desplegado
+  const [loginDocente, setLoginDocente] = useState(false)
 
   if (view === "landing") {
     return (
       <LandingPage
-        onEnterApp={() => setView("portal")}
+        onEnterApp={() => {
+          setLoginDocente(false)
+          setView("portal")
+        }}
+        onTeacherLogin={() => {
+          setLoginDocente(true)
+          setView("portal")
+        }}
         onStudentEnter={(pin) => {
           if (pin) localStorage.setItem("ecdulearm_active_pin", pin)
           setView("student")
@@ -72,6 +81,7 @@ function App() {
           onAdminEnter={() => setView("admin")}
           onCambiarClave={() => setView("crear-clave")}
           onBackToLanding={() => setView("landing")}
+          initialLoginOpen={loginDocente}
         />
       )
       break

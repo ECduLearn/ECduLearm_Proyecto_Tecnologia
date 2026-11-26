@@ -4,7 +4,7 @@ import ExerciseCard from "@/components/ExerciseCard"
 import PublicarAulaDialog, { type OpcionPublicar } from "@/components/PublicarAulaDialog"
 import TarjetaEjercicioLote from "@/components/TarjetaEjercicioLote"
 import { ErrorGeneracionIA, generateExerciseAI } from "@/services/aiService"
-import { aulasController, authController, ejerciciosController, isValidUuid } from "@/services/dbService"
+import { aulasController, authController, ejerciciosController, isValidUuid, planificacionesController } from "@/services/dbService"
 import { chatVacio, estadoInicialDocente } from "@/models/estadoInicialDocente"
 import {
   actualizarItem,
@@ -470,22 +470,25 @@ export default function AsistenteDocente({ setView }: { setView: (next: AppView)
 
   const opcionesPublicar: OpcionPublicar[] = listos.flatMap((i) => {
     const actual = ejercicioDeItem(i)
-    return actual ? [{ clave: i.clave, ejercicio: actual, publicado: i.publicado }] : []
+    return actual
+      ? [{ clave: i.clave, ejercicio: actual, publicado: i.publicado, versiones: i.paralelos, version: i.paraleloActivo }]
+      : []
   })
 
   // Tras publicar: se marcan como publicados y se guardan los ids definitivos (los editados se guardan al publicar)
-  const marcarPublicados = (publicados: { clave: string; ejercicio: Exercise }[]) => {
+  const marcarPublicados = (publicados: { clave: string; ejercicio: Exercise; version?: LetraParalelo }[]) => {
     actualizarSesionDocente((actual) => ({
       items: actual.items.map((i) => {
         const publicado = publicados.find((p) => p.clave === i.clave)
         if (!publicado) return i
-        const vigente = ejercicioDeItem(i)
+        const letra = publicado.version ?? i.paraleloActivo
+        const vigente = i.paralelos[letra] ?? ejercicioDeItem(i)
         const cambioId = vigente && vigente.id !== publicado.ejercicio.id
         return {
           ...i,
           publicado: true,
           raizId: i.raizId ?? (isValidUuid(publicado.ejercicio.id) ? publicado.ejercicio.id : undefined),
-          paralelos: cambioId ? { ...i.paralelos, [i.paraleloActivo]: publicado.ejercicio } : i.paralelos,
+          paralelos: cambioId ? { ...i.paralelos, [letra]: publicado.ejercicio } : i.paralelos,
         }
       }),
     }))
@@ -640,6 +643,21 @@ export default function AsistenteDocente({ setView }: { setView: (next: AppView)
                 >
                   <Icon name="file" className="size-4" />
                   <span className="hidden sm:inline">Editar guía</span>
+                </button>
+              )}
+              {tieneEjercicio && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    planificacionesController.prepararEjercicioParaPlan(ejercicio)
+                    setView("planner")
+                  }}
+                  disabled={Boolean(generando)}
+                  className="flex min-h-11 items-center gap-2 rounded-xl border border-sand-300 px-3 text-sm font-semibold text-sand-800 transition hover:bg-sand-50 focus:outline-none focus:ring-4 focus:ring-ink-100 disabled:opacity-50 sm:px-4"
+                  title="Llevar este ejercicio a la fase de Aplicación del planificador ERCA"
+                >
+                  <Icon name="book" className="size-4" />
+                  <span className="hidden sm:inline">Planificar en ERCA</span>
                 </button>
               )}
               {listos.length > 0 && (

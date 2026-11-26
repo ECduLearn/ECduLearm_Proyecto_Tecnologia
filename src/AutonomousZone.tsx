@@ -79,7 +79,12 @@ export default function AutonomousZone({
   onExit: () => void;
   onSimulator: () => void;
 }) {
-  const [view, setView] = useState<"dashboard" | "free" | "school">("dashboard");
+  // Con el PIN de una clase que ya tiene retos se entra directo al reto, sin pasar por el menú
+  const [view, setView] = useState<"dashboard" | "free" | "school">(() => {
+    const actual = estudianteSocraticoController.getSesionActual();
+    const esReto = actual && actual.modo !== "PRACTICA_LIBRE" && actual.modo !== "SIMULADOR_ADMISION";
+    return esReto && actual.ejercicios.length > 0 ? "school" : "dashboard";
+  });
   const [sesion, setSesion] = useState<SesionEstudiante | null>(() => estudianteSocraticoController.getSesionActual());
   const retosAsignados = sesion?.ejercicios.length ?? 0;
   const [newPin, setNewPin] = useState("");
