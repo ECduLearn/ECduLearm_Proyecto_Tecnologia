@@ -1,12 +1,12 @@
 import { FormEvent, useState } from "react";
-import { socraticTutorAI } from "./services/aiService";
-import { estudianteSocraticoController } from "./services/dbService";
-import { verificarRespuestaLocal } from "./services/respuestas";
-import ZoneIcon from "./components/ZoneIcon";
-import RetoColegio from "./views/RetoColegio";
-import { PREGUNTAS_SIMULADOR } from "./models/seedData";
-import { CATEGORIAS_PRACTICA, type CategoriaPractica } from "./models/practicaLibre";
-import type { SesionEstudiante } from "./models/types";
+import { socraticTutorAI } from "@/services/aiService";
+import { estudianteSocraticoController } from "@/services/dbService";
+import { verificarRespuestaLocal } from "@/services/respuestas";
+import ZoneIcon from "@/components/ZoneIcon";
+import RetoColegio from "./RetoColegio";
+import { PREGUNTAS_SIMULADOR } from "@/models/seedData";
+import { CATEGORIAS_PRACTICA, type CategoriaPractica } from "@/models/practicaLibre";
+import type { SesionEstudiante } from "@/models/types";
 
 type Message = {
   id: number;
@@ -72,7 +72,7 @@ function StudentHeader({
   );
 }
 
-export default function AutonomousZone({
+export default function ZonaEstudiante({
   onExit,
   onSimulator,
 }: {

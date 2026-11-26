@@ -93,7 +93,7 @@ function Marca() {
   )
 }
 
-export function LandingPage({ onEnterApp, onTeacherLogin, onStudentEnter }: LandingPageProps) {
+export default function LandingPage({ onEnterApp, onTeacherLogin, onStudentEnter }: LandingPageProps) {
   const [pin, setPin] = useState("")
   const [pinError, setPinError] = useState("")
   const [buscandoClase, setBuscandoClase] = useState(false)

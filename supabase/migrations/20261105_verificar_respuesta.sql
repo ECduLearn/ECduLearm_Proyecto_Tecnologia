@@ -1,6 +1,6 @@
 -- ==============================================================================
 -- ECduLearn · Verificación de la respuesta final del estudiante (v0.3.0)
--- Archivo: supabase/verificar_respuesta.sql
+-- Archivo: supabase/migrations/20261105_verificar_respuesta.sql
 --
 -- Migración para bases que ya tienen schema.sql v2.0.0. La misma definición vive en
 -- schema.sql, que sigue siendo la fuente de verdad.

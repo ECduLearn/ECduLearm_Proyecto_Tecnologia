@@ -8,9 +8,9 @@ import {
   UsuarioConDetalles,
   type ClaveTemporal,
   type EstadoAcceso,
-} from "./services/dbService"
-import ClaveTemporalDialog, { type FaseClave } from "./components/ClaveTemporalDialog"
-import PanelUso from "./components/PanelUso"
+} from "@/services/dbService"
+import ClaveTemporalDialog, { type FaseClave } from "@/components/ClaveTemporalDialog"
+import PanelUso from "@/components/PanelUso"
 
 const ETIQUETA_ACCESO: Record<Exclude<EstadoAcceso, "activo">, string> = {
   pendiente: "Pendiente de primer ingreso",
@@ -18,17 +18,17 @@ const ETIQUETA_ACCESO: Record<Exclude<EstadoAcceso, "activo">, string> = {
   sin_acceso: "Sin cuenta de acceso",
 }
 
-interface AdminDashboardProps {
+interface PanelAdministracionProps {
   onExit: () => void
   onNavigateTeacher?: () => void
   onNavigateLanding?: () => void
 }
 
-export function AdminDashboard({
+export default function PanelAdministracion({
   onExit,
   onNavigateTeacher,
   onNavigateLanding,
-}: AdminDashboardProps) {
+}: PanelAdministracionProps) {
   // Guardia de rol: solo una sesión con rol admin ve y carga la administración
   const [acceso, setAcceso] = useState<"verificando" | "permitido" | "denegado">("verificando")
 

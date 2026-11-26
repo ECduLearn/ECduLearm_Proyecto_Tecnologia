@@ -52,3 +52,13 @@ diseños/
 Burndown_*.png
 
 
+
+# Documentación de trabajo del equipo (auditorías, guías y borradores): se queda en local
+docs/
+
+# Editores, despliegue y reportes locales
+.vscode/
+.idea/
+.vercel/
+coverage/
+*.local

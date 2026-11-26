@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useState } from "react";
-import { generateExerciseAI, planErcaAI } from "./services/aiService";
-import type { Exercise } from "./models/types";
-import { ejerciciosController, planificacionesController } from "./services/dbService";
+import { generateExerciseAI, planErcaAI } from "@/services/aiService";
+import type { Exercise } from "@/models/types";
+import { ejerciciosController, planificacionesController } from "@/services/dbService";
 
 type AdvancedIconName =
   | "arrow-left"
@@ -144,7 +144,7 @@ function anioLectivo(): string {
   return `${inicio}–${inicio + 1}`;
 }
 
-export function PlanningWorkspace({ onBack }: { onBack: () => void }) {
+export default function PlanificadorErca({ onBack }: { onBack: () => void }) {
   const [borrador] = useState(() => planificacionesController.getBorrador());
   const [notas, setNotas] = useState(borrador?.notas ?? "");
   const [ejercicioActivo] = useState(() => ejerciciosController.getEjercicioActivo());

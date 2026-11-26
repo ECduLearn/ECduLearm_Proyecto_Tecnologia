@@ -1,6 +1,6 @@
 -- ==============================================================================
 -- ECduLearn · Políticas RLS del Panel de Administración
--- Archivo: supabase/admin_dashboard.sql (v2.2.0)
+-- Archivo: supabase/migrations/20261027_admin_politicas_rls.sql (v2.2.0)
 --
 -- Un usuario autenticado con Supabase Auth y rol 'ADMIN' en usuarios_institucionales
 -- (public.fn_mi_rol() = 'ADMIN') puede gestionar usuarios e instituciones.
