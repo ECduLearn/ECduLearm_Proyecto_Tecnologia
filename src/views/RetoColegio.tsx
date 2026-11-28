@@ -1,3 +1,4 @@
+import { VERSION_ACUERDO_ESTUDIANTE } from "@/models/acuerdoEstudiante";
 import { FormEvent, ReactNode, useEffect, useState } from "react";
 import ZoneIcon from "@/components/ZoneIcon";
 import { socraticTutorAI } from "@/services/aiService";
@@ -49,14 +50,6 @@ function esIntentoDeCopia(texto: string): boolean {
   return PATRONES_COPIA.some((patron) => normal.includes(patron));
 }
 
-function pinActivo(): string {
-  try {
-    return localStorage.getItem("ecdulearm_active_pin") || "PISA26";
-  } catch {
-    return "PISA26";
-  }
-}
-
 export default function RetoColegio({ header, onTerminar }: { header: (titulo: string) => ReactNode; onTerminar: () => void }) {
   const [estado, setEstado] = useState<Estado>("loading");
   const [sesion, setSesion] = useState<SesionEstudiante | null>(null);
@@ -78,11 +71,15 @@ export default function RetoColegio({ header, onTerminar }: { header: (titulo: s
   useEffect(() => {
     let activo = true;
     (async () => {
-      const pin = pinActivo();
       let actual = estudiante.getSesionActual();
-      // Reintenta la sesión real si la guardada es local o de otro PIN
-      if (!actual || actual.isOffline || actual.pin !== pin) {
-        const resultado = await estudiante.ingresarConPin(pin);
+      // Sin una sesión con el acuerdo aceptado no se entra a ninguna clase
+      if (!actual || !estudiante.tieneAcuerdo(actual)) {
+        setEstado("no_encontrada");
+        return;
+      }
+      // Reintenta la sesión real si la guardada es local, siempre con el PIN para el que se aceptó
+      if (actual.isOffline) {
+        const resultado = await estudiante.ingresarConPin(actual.pin, VERSION_ACUERDO_ESTUDIANTE);
         if (!activo) return;
         if (!("sesion" in resultado)) {
           setEstado(resultado.estado);

@@ -1,3 +1,5 @@
+import AcuerdoEstudianteDialog from "@/components/AcuerdoEstudianteDialog"
+import type { VersionAcuerdoEstudiante } from "@/models/acuerdoEstudiante"
 import { AVISO_CUENTA_ELIMINADA } from "@/models/avisos"
 import { FormEvent, useState, useEffect } from "react"
 
@@ -115,22 +117,27 @@ export default function LandingPage({ onEnterApp, onTeacherLogin, onStudentEnter
   const [pinError, setPinError] = useState("")
   const [buscandoClase, setBuscandoClase] = useState(false)
 
-  const entrarConPin = async (event: FormEvent) => {
-    event.preventDefault()
-    await ingresar(pin)
-  }
+  // PIN escrito que espera a que el estudiante acepte el acuerdo
+  const [pinPorAceptar, setPinPorAceptar] = useState<string | null>(null)
 
-  const ingresar = async (valor: string) => {
-    const limpio = valor.replace(/\s+/g, "").toUpperCase()
+  const entrarConPin = (event: FormEvent) => {
+    event.preventDefault()
+    if (buscandoClase) return
+    const limpio = pin.replace(/\s+/g, "").toUpperCase()
     if (!/^[A-Z0-9]{6}$/.test(limpio)) {
       setPinError("El PIN tiene 6 letras o números. Revisa el que te dio tu docente.")
       return
     }
     setPinError("")
+    setPinPorAceptar(limpio)
+  }
+
+  const ingresar = async (limpio: string, acuerdo: VersionAcuerdoEstudiante) => {
+    setPinPorAceptar(null)
     setBuscandoClase(true)
     // El cliente de base de datos se descarga recién al enviar el PIN, no con la landing
     const { estudianteSocraticoController } = await import("@/services/dbService")
-    const resultado = await estudianteSocraticoController.ingresarConPin(limpio)
+    const resultado = await estudianteSocraticoController.ingresarConPin(limpio, acuerdo)
     setBuscandoClase(false)
     if (resultado.estado === "no_encontrada") {
       setPinError("No encontramos una clase con ese PIN. Revísalo con tu docente.")
@@ -145,6 +152,12 @@ export default function LandingPage({ onEnterApp, onTeacherLogin, onStudentEnter
 
   return (
     <div className="min-h-screen bg-sand-50 font-sans text-sand-900 selection:bg-hint-200 selection:text-sand-950">
+      {pinPorAceptar && (
+        <AcuerdoEstudianteDialog
+          onContinuar={(version) => ingresar(pinPorAceptar, version)}
+          onSalir={() => setPinPorAceptar(null)}
+        />
+      )}
       {cuentaEliminada && (
         <div role="status" className="flex items-center justify-center gap-4 bg-ink-950 px-4 py-2 text-sm text-sand-50">
           <p>Tu cuenta se eliminó correctamente.</p>
@@ -223,7 +236,7 @@ export default function LandingPage({ onEnterApp, onTeacherLogin, onStudentEnter
                 </button>
                 <button
                   type="button"
-                  onClick={() => ingresar("PISA26")}
+                  onClick={() => setPinPorAceptar("PISA26")}
                   disabled={buscandoClase}
                   className="flex min-h-12 items-center gap-2.5 rounded-full border border-sand-300 bg-sand-50 px-5 text-[0.95rem] font-semibold text-sand-800 transition-colors duration-150 hover:border-ink-700 hover:text-ink-950 active:translate-y-px focus:outline-none focus-visible:ring-4 focus-visible:ring-ink-100"
                 >

@@ -1,5 +1,7 @@
 import { FormEvent, useState } from "react"
 import { authController, estudianteSocraticoController } from "@/services/dbService"
+import AcuerdoEstudianteDialog from "@/components/AcuerdoEstudianteDialog"
+import type { VersionAcuerdoEstudiante } from "@/models/acuerdoEstudiante"
 import PortalIcon, { Brand } from "@/components/PortalIcon"
 
 export default function PortalAcceso({
@@ -46,8 +48,13 @@ export default function PortalAcceso({
 
   const [loginError, setLoginError] = useState("")
 
-  const enterSession = async (event: FormEvent) => {
+  // PIN escrito que espera a que el estudiante acepte el acuerdo
+  const [pinPorAceptar, setPinPorAceptar] = useState<string | null>(null)
+
+  const enterSession = (event: FormEvent) => {
     event.preventDefault()
+
+    if (pinLoading) return
 
     const cleanPin = pin.trim().replace(/\s+/g, "").toUpperCase()
 
@@ -57,12 +64,18 @@ export default function PortalAcceso({
       return
     }
 
-    setPinLoading(true)
-
     setPinError("")
 
+    setPinPorAceptar(cleanPin)
+  }
+
+  const ingresar = async (cleanPin: string, acuerdo: VersionAcuerdoEstudiante) => {
+    setPinPorAceptar(null)
+
+    setPinLoading(true)
+
     try {
-      const resultado = await estudianteSocraticoController.ingresarConPin(cleanPin)
+      const resultado = await estudianteSocraticoController.ingresarConPin(cleanPin, acuerdo)
 
       if (resultado.estado === "no_encontrada") {
         setPinError(
@@ -245,6 +258,13 @@ export default function PortalAcceso({
         Tu colegio administra esta experiencia. ECduLearn no solicita datos
         personales ni crea perfiles de estudiantes.
       </footer>
+
+      {pinPorAceptar && (
+        <AcuerdoEstudianteDialog
+          onContinuar={(version) => ingresar(pinPorAceptar, version)}
+          onSalir={() => setPinPorAceptar(null)}
+        />
+      )}
 
       {loginOpen && (
         <div className="ui-view fixed inset-0 z-50 grid place-items-center bg-sand-950/50 p-4 backdrop-blur-sm">
