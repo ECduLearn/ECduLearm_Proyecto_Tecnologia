@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "ecdulearn",
+  // Con el subdominio de cuenta "ecdulearn" queda en https://app.ecdulearn.workers.dev
+  "name": "app",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-28",
   "workers_dev": true,
