@@ -16,6 +16,7 @@ const ReporteInstitucional = lazy(() => import("./views/ReporteInstitucional"));
 const RestablecerClave = lazy(() => import("./views/RestablecerClave"));
 const CrearClave = lazy(() => import("./views/CrearClave"));
 const AcuerdoDocente = lazy(() => import("./views/AcuerdoDocente"));
+const AjustesDocente = lazy(() => import("./views/AjustesDocente"));
 const PanelAdministracion = lazy(() => import("./views/PanelAdministracion"));
 // Las guardas usan dbService: se cargan junto con la vista protegida, no con la landing
 const RutaDocente = lazy(() => import("./components/RutasProtegidas").then((m) => ({ default: m.RutaDocente })));
@@ -23,7 +24,7 @@ const RutaEstudiante = lazy(() => import("./components/RutasProtegidas").then((m
 import { AppView, useAppRouter } from "./router";
 export type { AppView } from "./router";
 
-const VISTAS_DOCENTE: AppView[] = ["dashboard", "chat", "editor", "planner", "reporte", "admin"];
+const VISTAS_DOCENTE: AppView[] = ["dashboard", "chat", "editor", "planner", "reporte", "ajustes", "admin"];
 const VISTAS_ESTUDIANTE: AppView[] = ["student", "simulator"];
 
 function App() {
@@ -110,11 +111,15 @@ function App() {
           onOpenPlanner={() => setView("planner")}
           onOpenAdmin={() => setView("admin")}
           onOpenReporte={() => setView("reporte")}
+          onOpenAjustes={() => setView("ajustes")}
         />
       )
       break
     case "reporte":
       contenido = <ReporteInstitucional onVolver={() => setView("dashboard")} />
+      break
+    case "ajustes":
+      contenido = <AjustesDocente onVolver={() => setView("dashboard")} />
       break
     case "planner":
       contenido = <PlanificadorErca onBack={() => setView("dashboard")} />

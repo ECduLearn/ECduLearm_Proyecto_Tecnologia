@@ -5,6 +5,8 @@
  */
 
 import { VERSION_ACUERDO_DOCENTE } from "../models/acuerdoDocente";
+import { AVISO_CUENTA_ELIMINADA } from "../models/avisos";
+import { getPathForView } from "../router";
 import { isAuthRetryableFetchError, type SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseClient, getSupabaseConfig } from "./supabaseClient";
 import {
@@ -301,6 +303,12 @@ const MENSAJES_API_USUARIOS: Record<string, string> = {
   clave_vencida: "Tu contraseña temporal venció. Pide una nueva a la administración de tu colegio.",
   acuerdo_pendiente: "Antes debes aceptar el acuerdo. Cierra sesión y vuelve a entrar.",
   acuerdo_desactualizado: "El acuerdo cambió. Recarga la página para leer la versión vigente.",
+  clave_incorrecta: "La contraseña no es correcta.",
+  demasiados_intentos: "Hiciste muchos intentos seguidos. Espera unos minutos y vuelve a intentarlo.",
+  solo_docentes: "Solo los docentes pueden eliminar su cuenta desde aquí.",
+  cuenta_demo: "La cuenta de demostración no se puede eliminar.",
+  migracion_pendiente: "Falta aplicar en la base de datos la migración de eliminación de cuentas.",
+  estado_incierto: "No pudimos confirmar si la cuenta se eliminó. Cierra sesión e intenta entrar para comprobarlo.",
   sin_cambio_pendiente: "Tu contraseña ya estaba configurada.",
   rate_limited: "Hiciste muchos intentos seguidos. Espera un minuto y vuelve a intentarlo.",
   sin_conexion: "No pudimos conectar con el servidor. Revisa tu internet y vuelve a intentarlo.",
@@ -495,6 +503,45 @@ export const authController = {
     }
     await client.auth.signOut();
     return { success: true, message: "Listo, tu contraseña quedó guardada. Ya puedes iniciar sesión." };
+  },
+
+  /**
+   * El docente elimina su propia cuenta. El servidor comprueba la contraseña y borra todo en una
+   * transacción; después se limpia este navegador y se recarga para vaciar también la memoria.
+   */
+  async eliminarCuentaDocente(clave: string): Promise<{ success: boolean; message: string }> {
+    const res = await llamarApiUsuarios<{ ok: boolean }>({ accion: "eliminar-cuenta", clave, confirmacion: "ELIMINAR" });
+    if ("error" in res) {
+      // Sin respuesta no se sabe si el borrado llegó a completarse
+      return { success: false, message: mensajeApiUsuarios(res.error === "sin_conexion" ? "estado_incierto" : res.error) };
+    }
+    try {
+      await getSupabaseClient()?.auth.signOut({ scope: "local" });
+    } catch {
+      // La sesión ya no existe en el servidor.
+    }
+    clearCurrentUser();
+    try {
+      for (const k of [
+        STORAGE_KEYS.LOCAL_EJERCICIOS,
+        STORAGE_KEYS.LOCAL_PLANIFICACIONES,
+        STORAGE_KEYS.LOCAL_AULAS,
+        STORAGE_KEYS.LOCAL_SESIONES,
+        STORAGE_KEYS.LOCAL_INTENTOS,
+        ACTIVE_EXERCISE_KEY,
+        BORRADOR_PLAN_KEY,
+        EJERCICIO_PARA_PLAN_KEY,
+        "ecdulearn_chat_docente",
+        "ecdulearm_active_pin",
+      ]) {
+        localStorage.removeItem(k);
+      }
+      sessionStorage.setItem(AVISO_CUENTA_ELIMINADA, "1");
+    } catch {
+      // Sin almacenamiento no hay nada que limpiar.
+    }
+    window.location.replace(getPathForView("landing"));
+    return { success: true, message: "Tu cuenta se eliminó." };
   },
 
   async logoutDocente(): Promise<void> {
@@ -2191,6 +2238,8 @@ export const adminController = {
         const { data, error } = await client
           .from("usuarios_institucionales")
           .select("*, instituciones(nombre, codigo_amie), asignaturas(nombre)")
+          // «Cuenta eliminada» no es una persona: solo agrupa contenido anónimo
+          .not("email_institucional", "like", "%@cuentas.invalid")
           .order("created_at", { ascending: false });
 
         if (!error && data) {

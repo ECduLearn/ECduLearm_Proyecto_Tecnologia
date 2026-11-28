@@ -1,4 +1,5 @@
-import { FormEvent, useState } from "react"
+import { AVISO_CUENTA_ELIMINADA } from "@/models/avisos"
+import { FormEvent, useState, useEffect } from "react"
 
 export interface LandingPageProps {
   onEnterApp: () => void
@@ -94,6 +95,22 @@ function Marca() {
 }
 
 export default function LandingPage({ onEnterApp, onTeacherLogin, onStudentEnter }: LandingPageProps) {
+  const [cuentaEliminada, setCuentaEliminada] = useState(() => {
+    try {
+      return sessionStorage.getItem(AVISO_CUENTA_ELIMINADA) === "1"
+    } catch {
+      return false
+    }
+  })
+
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem(AVISO_CUENTA_ELIMINADA)
+    } catch {
+      // Sin almacenamiento no hay aviso pendiente.
+    }
+  }, [])
+
   const [pin, setPin] = useState("")
   const [pinError, setPinError] = useState("")
   const [buscandoClase, setBuscandoClase] = useState(false)
@@ -128,6 +145,14 @@ export default function LandingPage({ onEnterApp, onTeacherLogin, onStudentEnter
 
   return (
     <div className="min-h-screen bg-sand-50 font-sans text-sand-900 selection:bg-hint-200 selection:text-sand-950">
+      {cuentaEliminada && (
+        <div role="status" className="flex items-center justify-center gap-4 bg-ink-950 px-4 py-2 text-sm text-sand-50">
+          <p>Tu cuenta se eliminó correctamente.</p>
+          <button type="button" onClick={() => setCuentaEliminada(false)} className="min-h-11 px-2 font-semibold underline underline-offset-2">
+            Cerrar
+          </button>
+        </div>
+      )}
       <header className="sticky top-0 z-40 border-b border-sand-200/80 bg-sand-50/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 py-3 sm:px-6">
           <a href="#inicio" className="flex min-h-11 items-center rounded-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-ink-200">

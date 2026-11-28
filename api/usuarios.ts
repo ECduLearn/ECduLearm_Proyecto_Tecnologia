@@ -6,11 +6,12 @@
 // - estados (solo ADMIN): estado de acceso de cada usuario institucional.
 // - cambiar-clave (el propio usuario): cambia la temporal por la suya y quita la marca de primer ingreso.
 // - aceptar-acuerdo (el propio docente): registra el acuerdo aceptado en el primer ingreso.
+// - eliminar-cuenta (el propio docente): comprueba su contraseña y elimina su cuenta.
 // - uso (solo ADMIN): usuarios activos y uso de la plataforma en los últimos 30 días, sin datos personales.
 
 import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 
-type Accion = "generar-clave" | "estados" | "cambiar-clave" | "aceptar-acuerdo" | "uso";
+type Accion = "generar-clave" | "estados" | "cambiar-clave" | "aceptar-acuerdo" | "eliminar-cuenta" | "uso";
 type EstadoAcceso = "activo" | "pendiente" | "vencida" | "sin_acceso";
 
 class HttpError extends Error {
@@ -24,9 +25,11 @@ class HttpError extends Error {
   }
 }
 
-const ACCIONES: Accion[] = ["generar-clave", "estados", "cambiar-clave", "aceptar-acuerdo", "uso"];
+const ACCIONES: Accion[] = ["generar-clave", "estados", "cambiar-clave", "aceptar-acuerdo", "eliminar-cuenta", "uso"];
 // Debe coincidir con src/models/acuerdoDocente.ts
 const VERSION_ACUERDO_DOCENTE = "2026-11-28";
+// Sus credenciales son públicas: cualquiera podría borrarla
+const CUENTAS_DEMO = ["docente@puce.edu.ec"];
 const VIGENCIA_CLAVE_MS = 72 * 3600 * 1000;
 const MAX_BODY_BYTES = 4_000;
 const RATE_LIMIT = { windowMs: 60_000, max: 30 };
@@ -257,6 +260,43 @@ async function cambiarClave(admin: SupabaseClient, usuario: User, nueva: unknown
   return { ok: true };
 }
 
+async function eliminarCuenta(admin: SupabaseClient, usuario: User, clave: unknown, confirmacion: unknown) {
+  if (confirmacion !== "ELIMINAR") throw new HttpError(422, "confirmacion_invalida");
+  if (typeof clave !== "string" || !clave || clave.length > 72) throw new HttpError(403, "clave_incorrecta");
+  const correo = usuario.email?.toLowerCase();
+  if (!correo) throw new HttpError(403, "solo_docentes");
+  if (CUENTAS_DEMO.includes(correo)) throw new HttpError(403, "cuenta_demo");
+  if (estadoDe(usuario) !== "activo") throw new HttpError(403, "cuenta_pendiente");
+
+  const { data: perfil, error: errorPerfil } = await admin
+    .from("usuarios_institucionales")
+    .select("rol")
+    .eq("auth_user_id", usuario.id)
+    .eq("activo", true)
+    .maybeSingle();
+  if (errorPerfil) throw new HttpError(502, "base_no_disponible");
+  if (perfil?.rol !== "DOCENTE") throw new HttpError(403, "solo_docentes");
+
+  // Cliente aparte: iniciar sesión en «admin» le quitaría los permisos de servicio
+  const verificador = clienteServicio();
+  const { data: acceso, error: errorClave } = await verificador.auth.signInWithPassword({ email: correo, password: clave });
+  if (errorClave) {
+    if (errorClave.code === "invalid_credentials") throw new HttpError(403, "clave_incorrecta");
+    if (errorClave.status === 429) throw new HttpError(429, "demasiados_intentos");
+    throw new HttpError(502, "auth_no_disponible");
+  }
+  if (acceso.user?.id !== usuario.id) throw new HttpError(403, "clave_incorrecta");
+
+  const { error } = await admin.rpc("fn_eliminar_cuenta_docente", { p_auth_user_id: usuario.id });
+  if (error) {
+    await verificador.auth.signOut({ scope: "local" });
+    console.error("[api/usuarios] eliminación de cuenta falló:", error.code);
+    if (error.code === "PGRST202") throw new HttpError(503, "migracion_pendiente");
+    throw new HttpError(502, "base_no_disponible");
+  }
+  return { ok: true };
+}
+
 // --- Observabilidad -----------------------------------------------------------
 
 const DIA_MS = 86_400_000;
@@ -420,6 +460,7 @@ export async function POST(request: Request): Promise<Response> {
     const usuario = await usuarioDelToken(admin, request);
 
     if (accion === "aceptar-acuerdo") return json(200, await aceptarAcuerdo(admin, usuario, body.version, body.estudios));
+    if (accion === "eliminar-cuenta") return json(200, await eliminarCuenta(admin, usuario, body.clave, body.confirmacion));
     if (accion === "cambiar-clave") return json(200, await cambiarClave(admin, usuario, body.nueva));
 
     await exigirAdmin(admin, usuario);

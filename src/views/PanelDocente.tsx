@@ -29,8 +29,12 @@ export default function PanelDocente({
   onOpenAdmin,
 
   onOpenReporte,
+
+  onOpenAjustes,
 }: {
   onExit: () => void
+
+  onOpenAjustes: () => void
 
   onCreateContent: () => void
 
@@ -193,11 +197,21 @@ export default function PanelDocente({
         {currentUser?.role === "docente" && (
           <button
             type="button"
+            onClick={onOpenAjustes}
+            className="mt-3 flex min-h-12 shrink-0 items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-ink-100 hover:bg-white/10"
+          >
+            <PortalIcon name="lock" className="size-5" />
+            Ajustes
+          </button>
+        )}
+        {currentUser?.role === "docente" && (
+          <button
+            type="button"
             onClick={() => {
               setSidebarOpen(false)
               setAcuerdoOpen(true)
             }}
-            className="mt-3 flex min-h-12 shrink-0 items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-ink-100 hover:bg-white/10"
+            className="flex min-h-12 shrink-0 items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-ink-100 hover:bg-white/10"
           >
             <PortalIcon name="shield" className="size-5" />
             Acuerdo de privacidad
