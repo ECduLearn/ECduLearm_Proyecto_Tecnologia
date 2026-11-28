@@ -1,4 +1,4 @@
-// Cuentas de acceso de docentes y directivos (Vercel Function). Es el único punto que usa la clave
+// Cuentas de acceso de docentes y directivos (función de servidor: Worker de Cloudflare o Vercel). Es el único punto que usa la clave
 // service_role de Supabase: crear o cambiar la contraseña de otra cuenta no se puede desde el navegador.
 //
 // Acciones:
@@ -64,7 +64,11 @@ function isAllowedOrigin(request: Request): boolean {
 const hits = new Map<string, number[]>();
 
 function isRateLimited(request: Request): boolean {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  // Cloudflare entrega la IP real en cf-connecting-ip; Vercel y el servidor de Vite, en x-forwarded-for
+  const ip =
+    request.headers.get("cf-connecting-ip")?.trim() ||
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "local";
   const now = Date.now();
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < RATE_LIMIT.windowMs);
   recent.push(now);

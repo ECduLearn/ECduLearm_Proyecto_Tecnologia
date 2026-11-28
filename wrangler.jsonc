@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Con el subdominio de cuenta "ecdulearn" queda en https://app.ecdulearn.workers.dev
+  "name": "app",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-28",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Los archivos de dist/ se sirven sin invocar al Worker, y una navegación a una ruta que no existe
+    // recibe index.html. Solo lo demás (fetch a /api/*, un script inexistente) llega al Worker.
+    // No usar run_worker_first en forma de lista: desactiva esa detección y todo fallo devolvería index.html.
+    "not_found_handling": "single-page-application"
+  },
+  // 08:00 UTC = 03:00 en Ecuador. Mantiene activo el proyecto gratuito de Supabase (se pausa tras 7 días sin uso)
+  "triggers": {
+    "crons": ["0 8 * * *"]
+  },
+  "observability": {
+    "enabled": true
+  },
+  // Se cargan con `wrangler secret put <NOMBRE>`; el despliegue falla si falta alguno.
+  // En local, wrangler dev solo lee estas claves de .dev.vars o .env.
+  // Opcionales (también como secreto): GEMINI_MODELS, AI_ALLOWED_ORIGINS
+  "secrets": {
+    "required": ["GEMINI_API_KEY", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_URL", "SUPABASE_ANON_KEY"]
+  }
+}

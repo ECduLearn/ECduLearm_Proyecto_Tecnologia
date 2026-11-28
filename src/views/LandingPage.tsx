@@ -550,7 +550,7 @@ export default function LandingPage({ onEnterApp, onTeacherLogin, onStudentEnter
                 <section>
                   <h3 className="font-semibold text-sand-950">Dónde se procesan los datos</h3>
                   <p className="mt-2">
-                    La plataforma usa servicios con servidores fuera del Ecuador: Vercel aloja la página, Supabase guarda
+                    La plataforma usa servicios con servidores fuera del Ecuador: Cloudflare aloja la página, Supabase guarda
                     la base de datos y Google Gemini genera las respuestas de la IA. A ellos solo llegan datos de cuentas
                     docentes y resultados anónimos, nunca datos que identifiquen a un estudiante.
                   </p>

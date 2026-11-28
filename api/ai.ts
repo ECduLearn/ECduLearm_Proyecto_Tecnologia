@@ -1,4 +1,4 @@
-// Proxy de IA (Vercel Function). La clave de Gemini y los system prompts viven solo aquí:
+// Proxy de IA (función de servidor: Worker de Cloudflare, Vercel o el servidor de Vite). La clave de Gemini y los system prompts viven solo aquí:
 // el navegador envía datos estructurados por tarea y nunca ve ni la clave ni el prompt.
 
 type Task = "ping" | "exercise" | "tutor" | "erca" | "exam-review";
@@ -8,6 +8,10 @@ interface PromptPlan {
   user: string;
   temperature: number;
   maxOutputTokens: number;
+}
+
+interface GeminiResponse {
+  candidates?: { content?: { parts?: { text?: string }[] } }[];
 }
 
 class HttpError extends Error {
@@ -220,11 +224,20 @@ function isAllowedOrigin(request: Request): boolean {
   return allowed.includes(origin);
 }
 
+// Cloudflare entrega la IP real en cf-connecting-ip; Vercel y el servidor de Vite, en x-forwarded-for
+function clientIp(request: Request): string {
+  return (
+    request.headers.get("cf-connecting-ip")?.trim() ||
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "local"
+  );
+}
+
 // En memoria por instancia: frena abusos básicos, no es un límite global.
 const hits = new Map<string, number[]>();
 
 function isRateLimited(request: Request, task: Task): boolean {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const ip = clientIp(request);
   const grupo = task === "tutor" || task === "exam-review" ? "estudiante" : "docente";
   const limite = RATE_LIMITS[grupo];
   const clave = `${grupo}:${ip}`;
@@ -275,8 +288,8 @@ async function callGemini(apiKey: string, plan: PromptPlan): Promise<{ text: str
         continue;
       }
 
-      const json = await response.json();
-      const parts: { text?: string }[] = json.candidates?.[0]?.content?.parts ?? [];
+      const json = (await response.json()) as GeminiResponse;
+      const parts = json.candidates?.[0]?.content?.parts ?? [];
       const output = parts.map((p) => p.text ?? "").join("").trim();
       if (output) return { text: output, model };
       console.warn(`[api/ai] ${model} devolvió una respuesta vacía`);
