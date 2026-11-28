@@ -1832,6 +1832,29 @@ export type ResultadoReporte =
   | { estado: "ok"; reporte: ReporteInstitucional }
   | { estado: "sin_permiso" | "error" };
 
+// Una fila por curso, paralelo y docente, tal como la devuelve fn_reporte_institucional_paralelos
+export interface FilaReporteParalelo {
+  curso_bgu: string;
+  paralelo: string;
+  docente_nombre: string;
+  docente_email: string;
+  asignatura: string;
+  total_aulas: number;
+  aulas_activas: number;
+  estudiantes_participantes: number;
+  total_intentos: number;
+  ejercicios_resueltos: number;
+  pct_resueltos_con_ayuda: number;
+  promedio_pistas: number;
+  promedio_tiempo_segundos: number;
+  paso_bloqueo_mas_frecuente: PasoBloqueo | "SIN_BLOQUEOS";
+  desglose_bloqueos: Record<PasoBloqueo, number>;
+}
+
+export type ResultadoReporteParalelos =
+  | { estado: "ok"; filas: FilaReporteParalelo[] }
+  | { estado: "sin_permiso" | "error" };
+
 export const reporteController = {
   /**
    * Reporte agregado del colegio (fn_dashboard_institucion): solo coordinación o administración.
@@ -2738,50 +2761,28 @@ export const adminController = {
   },
 
   /**
-   * Obtiene el reporte institucional agregado por paralelo para coordinadores y rectores (HU-10).
-   * Llama a la función RPC public.fn_reporte_institucional_paralelos en Supabase v2.
+   * Reporte institucional por paralelo (HU-10, fn_reporte_institucional_paralelos): solo coordinación
+   * o administración. Sin conexión o si la función falla devuelve error, nunca cifras inventadas.
    */
-  async getReporteParalelos(cursoBgu?: string) {
+  async getReporteParalelos(cursoBgu?: string): Promise<ResultadoReporteParalelos> {
     const client = getSupabaseClient();
-    if (client) {
-      try {
-        const { data, error } = await client.rpc("fn_reporte_institucional_paralelos", {
-          p_curso_bgu: cursoBgu || null,
-        });
-        if (!error && data) {
-          return data;
-        }
-      } catch (err) {
-        console.warn("[dbService] Fallo en fn_reporte_institucional_paralelos, usando fallback:", err);
-      }
-    }
+    const user = authController.getCurrentUser();
+    if (!client || !user || user.isDemo || !isValidUuid(user.id)) return { estado: "error" };
 
-    // Fallback con datos deterministas locales
-    return [
-      {
-        curso_bgu: cursoBgu || "2do BGU",
-        paralelo: "A",
-        docente_nombre: "Lic. Carlos Mendoza",
-        docente_email: "carlos.mendoza@ecdulearn.edu.ec",
-        asignatura: "Matemáticas",
-        total_aulas: 1,
-        aulas_activas: 1,
-        estudiantes_participantes: 38,
-        total_intentos: 74,
-        ejercicios_resueltos: 52,
-        pct_resueltos_con_ayuda: 91.3,
-        promedio_pistas: 2.4,
-        promedio_tiempo_segundos: 828,
-        paso_bloqueo_mas_frecuente: "PLANTEAMIENTO_ECUACION",
-        desglose_bloqueos: {
-          COMPRENSION_LECTORA: 4,
-          IDENTIFICACION_VARIABLES: 8,
-          PLANTEAMIENTO_ECUACION: 15,
-          CALCULO: 5,
-          INTERPRETACION_RESULTADO: 2,
-        },
-      },
-    ];
+    try {
+      const { data, error } = await client.rpc("fn_reporte_institucional_paralelos", {
+        p_curso_bgu: cursoBgu || null,
+      });
+      if (error?.code === "42501") return { estado: "sin_permiso" };
+      if (error || !Array.isArray(data)) {
+        console.warn(`[reporte] fn_reporte_institucional_paralelos falló (${error?.code}): ${error?.message}`);
+        return { estado: "error" };
+      }
+      return { estado: "ok", filas: data as FilaReporteParalelo[] };
+    } catch (err) {
+      console.warn("[reporte] fn_reporte_institucional_paralelos no respondió:", err instanceof Error ? err.name : err);
+      return { estado: "error" };
+    }
   },
 };
 
