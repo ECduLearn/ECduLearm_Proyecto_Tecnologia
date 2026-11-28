@@ -144,6 +144,9 @@ export interface RetoEstudiante {
 }
 
 export interface SesionEstudiante {
+  // Versión del acuerdo aceptada al entrar; sin ella (o si cambió) se vuelve a pedir
+  acuerdoVersion?: string
+
   sesionId: string
 
   pin: string

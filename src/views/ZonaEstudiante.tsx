@@ -2,6 +2,8 @@ import { FormEvent, useState } from "react";
 import { socraticTutorAI } from "@/services/aiService";
 import { estudianteSocraticoController } from "@/services/dbService";
 import { verificarRespuestaLocal } from "@/services/respuestas";
+import AcuerdoEstudianteDialog from "@/components/AcuerdoEstudianteDialog";
+import type { VersionAcuerdoEstudiante } from "@/models/acuerdoEstudiante";
 import ZoneIcon from "@/components/ZoneIcon";
 import RetoColegio from "./RetoColegio";
 import { PREGUNTAS_SIMULADOR } from "@/models/seedData";
@@ -97,15 +99,25 @@ export default function ZonaEstudiante({
     onExit();
   };
 
-  const vincularPin = async (event: FormEvent) => {
+  // PIN escrito que espera a que el estudiante acepte el acuerdo
+  const [pinPorAceptar, setPinPorAceptar] = useState<string | null>(null);
+
+  const vincularPin = (event: FormEvent) => {
     event.preventDefault();
+    if (vinculando) return;
     const limpio = newPin.replace(/\s+/g, "").toUpperCase();
     if (!/^[A-Z0-9]{6}$/.test(limpio)) {
       setPinNotice({ tono: "aviso", texto: "El PIN tiene 6 letras o números." });
       return;
     }
+    setPinNotice(null);
+    setPinPorAceptar(limpio);
+  };
+
+  const ingresar = async (limpio: string, acuerdo: VersionAcuerdoEstudiante) => {
+    setPinPorAceptar(null);
     setVinculando(true);
-    const resultado = await estudianteSocraticoController.ingresarConPin(limpio);
+    const resultado = await estudianteSocraticoController.ingresarConPin(limpio, acuerdo);
     setVinculando(false);
     if (!("sesion" in resultado)) {
       setPinNotice({
@@ -132,6 +144,12 @@ export default function ZonaEstudiante({
   if (view === "dashboard") {
     return (
       <div className="ui-view min-h-screen bg-sand-50 text-sand-950">
+        {pinPorAceptar && (
+          <AcuerdoEstudianteDialog
+            onContinuar={(version) => ingresar(pinPorAceptar, version)}
+            onSalir={() => setPinPorAceptar(null)}
+          />
+        )}
         <StudentHeader onExit={salir} />
         <main className="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-10">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">

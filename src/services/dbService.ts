@@ -5,6 +5,7 @@
  */
 
 import { VERSION_ACUERDO_DOCENTE } from "../models/acuerdoDocente";
+import { VERSION_ACUERDO_ESTUDIANTE, type VersionAcuerdoEstudiante } from "../models/acuerdoEstudiante";
 import { AVISO_CUENTA_ELIMINADA } from "../models/avisos";
 import { getPathForView } from "../router";
 import { isAuthRetryableFetchError, type SupabaseClient } from "@supabase/supabase-js";
@@ -1617,9 +1618,9 @@ export type ResultadoIngreso =
 export const estudianteSocraticoController = {
   /**
    * Valida el PIN con fn_iniciar_sesion_anonima (el rol anon no puede leer aulas_virtuales) y crea o
-   * retoma la sesión anónima. Distingue PIN inexistente, aula llena y falta de conexión.
+   * retoma la sesión anónima. Exige el acuerdo aceptado: antes no se envía nada. Distingue PIN inexistente, aula llena y falta de conexión.
    */
-  async ingresarConPin(pin: string): Promise<ResultadoIngreso> {
+  async ingresarConPin(pin: string, acuerdoVersion: VersionAcuerdoEstudiante): Promise<ResultadoIngreso> {
     const cleanPin = sanitizeInput(pin).toUpperCase().replace(/\s+/g, "");
     if (!/^[A-Z0-9]{6}$/.test(cleanPin)) return { estado: "no_encontrada" };
 
@@ -1644,13 +1645,15 @@ export const estudianteSocraticoController = {
             tiempoLimiteMinutos: data.contenido?.tiempo_limite_minutos ?? undefined,
             ejercicios: (data.contenido?.ejercicios ?? []).map(mapEjercicio),
             isOffline: false,
+            acuerdoVersion,
           };
           guardarSesion(sesion);
           return { estado: "activa", sesion };
         } else if (cleanPin !== "PISA26") {
           // La función respondió sin sesión: el PIN no existe en la base (puede ser un aula de la cuenta demo)
-          const local = aulaLocal(cleanPin);
-          if (!local) return { estado: "no_encontrada" };
+          const encontrada = aulaLocal(cleanPin);
+          if (!encontrada) return { estado: "no_encontrada" };
+          const local: SesionEstudiante = { ...encontrada, acuerdoVersion };
           guardarSesion(local);
           return { estado: "practica", sesion: local };
         }
@@ -1660,9 +1663,20 @@ export const estudianteSocraticoController = {
     }
 
     // Sin conexión (o PISA26 sin datos semilla): aula de este navegador o reto de ejemplo
-    const sesion = aulaLocal(cleanPin) ?? sesionLocal(cleanPin);
+    const sesion: SesionEstudiante = { ...(aulaLocal(cleanPin) ?? sesionLocal(cleanPin)), acuerdoVersion };
     guardarSesion(sesion);
     return { estado: "practica", sesion };
+  },
+
+  tieneAcuerdo(sesion: SesionEstudiante): boolean {
+    return sesion.acuerdoVersion === VERSION_ACUERDO_ESTUDIANTE;
+  },
+
+  /** Anota la aceptación en una sesión guardada antes de que existiera el acuerdo. */
+  aceptarAcuerdo(sesion: SesionEstudiante, acuerdoVersion: VersionAcuerdoEstudiante): SesionEstudiante {
+    const aceptada = { ...sesion, acuerdoVersion };
+    guardarSesion(aceptada);
+    return aceptada;
   },
 
   getSesionActual(): SesionEstudiante | null {

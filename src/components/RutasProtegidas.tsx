@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useState } from "react"
+import AcuerdoEstudianteDialog from "@/components/AcuerdoEstudianteDialog"
 import { authController, estudianteSocraticoController } from "@/services/dbService"
 
 /** Vistas del docente: sin sesión (o con la de Supabase vencida) vuelve al portal de acceso. */
@@ -37,13 +38,25 @@ export function RutaDocente({
   return usuario && !usuario.debeCambiarClave ? <>{children}</> : null
 }
 
-/** Vistas del estudiante: solo con una sesión abierta con el PIN de su clase. */
+/** Vistas del estudiante: solo con una sesión abierta con el PIN de su clase y el acuerdo aceptado. */
 export function RutaEstudiante({ children, onSinSesion }: { children: ReactNode; onSinSesion: () => void }) {
-  const [sesion] = useState(() => estudianteSocraticoController.getSesionActual())
+  const [sesion, setSesion] = useState(() => estudianteSocraticoController.getSesionActual())
 
   useEffect(() => {
     if (!sesion) onSinSesion()
   }, [])
 
-  return sesion ? <>{children}</> : null
+  if (!sesion) return null
+  if (!estudianteSocraticoController.tieneAcuerdo(sesion)) {
+    return (
+      <AcuerdoEstudianteDialog
+        onContinuar={(version) => setSesion(estudianteSocraticoController.aceptarAcuerdo(sesion, version))}
+        onSalir={() => {
+          estudianteSocraticoController.salirDelAula()
+          onSinSesion()
+        }}
+      />
+    )
+  }
+  return <>{children}</>
 }
