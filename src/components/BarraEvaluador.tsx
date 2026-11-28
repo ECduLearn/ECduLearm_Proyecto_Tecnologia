@@ -477,7 +477,7 @@ export function EvaluatorTopBar({
 
                 <p className="text-[11px] leading-relaxed text-sand-400">
                   La clave de Gemini se configura en el servidor (variable <code className="font-mono text-sand-200">GEMINI_API_KEY</code> en
-                  Vercel o en <code className="font-mono text-sand-200">.env</code> en local). El navegador nunca la recibe.
+                  los secretos del Worker de Cloudflare o en <code className="font-mono text-sand-200">.env</code> en local). El navegador nunca la recibe.
                 </p>
 
                 {testResult && (

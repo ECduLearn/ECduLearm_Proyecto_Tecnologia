@@ -287,7 +287,7 @@ export default function PanelUso() {
 
       <p className="text-xs leading-relaxed text-sand-500">
         Las visitas a la página (cuántas personas abren la web, desde qué dispositivo y de dónde llegan) se ven en el panel
-        de Vercel, sección Analytics. Un docente cuenta como activo el día que inicia sesión con su contraseña.
+        de Cloudflare, sección Web Analytics. Un docente cuenta como activo el día que inicia sesión con su contraseña.
       </p>
     </div>
   )
