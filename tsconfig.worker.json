@@ -1,0 +1,16 @@
+{
+  // Worker de Cloudflare y funciones de api/: tipos del runtime de Workers (wrangler types), sin DOM
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "strict": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["worker", "api", "worker-configuration.d.ts"]
+}
