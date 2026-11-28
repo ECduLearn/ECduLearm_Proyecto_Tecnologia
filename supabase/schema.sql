@@ -882,10 +882,10 @@ RETURNS numeric[]
 LANGUAGE sql
 IMMUTABLE
 SET search_path = ''
-AS $
+AS $$
     SELECT coalesce(array_agg(replace(t.m[1], ',', '.')::numeric ORDER BY t.ord), '{}')
       FROM regexp_matches(coalesce(p_texto, ''), '(-?[0-9]+(?:[.,][0-9]+)?)', 'g') WITH ORDINALITY AS t(m, ord);
-$;
+$$;
 
 -- Compara el último número que escribió el estudiante con los resultados de respuesta_correcta
 -- (tolerancia del 1 %). Los números que ya son datos del enunciado no cuentan como resultado.
@@ -899,7 +899,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 DECLARE
     v_sesion     public.sesiones_estudiantes_anonimas;
     v_clave      text;
@@ -964,7 +964,7 @@ BEGIN
         'numero_intentos', v_intento.numero_intentos
     );
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.fn_registrar_mensaje(
     p_sesion_id         uuid,
