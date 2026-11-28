@@ -9,6 +9,7 @@ import {
 import type { TeacherUser } from "@/models/types"
 import PublicarAulaDialog from "@/components/PublicarAulaDialog"
 import DetalleAulaDialog from "@/components/DetalleAulaDialog"
+import AcuerdoDocenteDialog from "@/components/AcuerdoDocenteDialog"
 import PortalIcon, { Brand } from "@/components/PortalIcon"
 
 function saludoDelDia(): string {
@@ -28,8 +29,12 @@ export default function PanelDocente({
   onOpenAdmin,
 
   onOpenReporte,
+
+  onOpenAjustes,
 }: {
   onExit: () => void
+
+  onOpenAjustes: () => void
 
   onCreateContent: () => void
 
@@ -42,6 +47,8 @@ export default function PanelDocente({
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   const [pinOpen, setPinOpen] = useState(false)
+
+  const [acuerdoOpen, setAcuerdoOpen] = useState(false)
 
   // Estados UX: loading | active | empty | error
 
@@ -107,7 +114,7 @@ export default function PanelDocente({
         />
       )}
       <aside
-        className={`fixed top-[var(--barra-evaluador,0px)] bottom-0 left-0 z-50 flex w-72 flex-col bg-ink-950 p-4 text-white transition-transform lg:translate-x-0 ${
+        className={`fixed top-[var(--barra-evaluador,0px)] bottom-0 left-0 z-50 flex w-72 flex-col overflow-y-auto bg-ink-950 p-4 text-white transition-transform lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -177,7 +184,7 @@ export default function PanelDocente({
             </button>
           )}
         </nav>
-        <div className="mt-auto rounded-2xl border border-white/10 bg-white/10 p-4">
+        <div className="mt-auto shrink-0 rounded-2xl border border-white/10 bg-white/10 p-4">
           <div className="flex items-center gap-2 text-xs font-bold text-ink-200">
             <PortalIcon name="shield" className="size-4" />
             Datos protegidos
@@ -187,6 +194,29 @@ export default function PanelDocente({
             Cumplimos la LOPDP de Ecuador.
           </p>
         </div>
+        {currentUser?.role === "docente" && (
+          <button
+            type="button"
+            onClick={onOpenAjustes}
+            className="mt-3 flex min-h-12 shrink-0 items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-ink-100 hover:bg-white/10"
+          >
+            <PortalIcon name="lock" className="size-5" />
+            Ajustes
+          </button>
+        )}
+        {currentUser?.role === "docente" && (
+          <button
+            type="button"
+            onClick={() => {
+              setSidebarOpen(false)
+              setAcuerdoOpen(true)
+            }}
+            className="flex min-h-12 shrink-0 items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-ink-100 hover:bg-white/10"
+          >
+            <PortalIcon name="shield" className="size-5" />
+            Acuerdo de privacidad
+          </button>
+        )}
         <button
           type="button"
           onClick={async () => {
@@ -194,7 +224,7 @@ export default function PanelDocente({
 
             onExit()
           }}
-          className="mt-3 flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-ink-100 hover:bg-white/10"
+          className={`${currentUser?.role === "docente" ? "" : "mt-3 "}flex min-h-12 shrink-0 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-ink-100 hover:bg-white/10`}
         >
           <PortalIcon name="logout" className="size-5" />
           Cerrar sesión
@@ -510,6 +540,8 @@ export default function PanelDocente({
           onIrAlAsistente={onCreateContent}
         />
       )}
+
+      {acuerdoOpen && <AcuerdoDocenteDialog onClose={() => setAcuerdoOpen(false)} />}
 
       {aulaAbierta && (
         <DetalleAulaDialog

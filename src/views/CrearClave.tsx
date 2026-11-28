@@ -8,17 +8,28 @@ const REQUISITOS = [
 ]
 
 // Primer ingreso con la contraseña temporal del administrador: hay que crear la propia para seguir
-export default function CrearClave({ onListo, onSalir }: { onListo: (esAdmin: boolean) => void; onSalir: () => void }) {
+export default function CrearClave({
+  onListo,
+  onAcuerdo,
+  onSalir,
+}: {
+  onListo: (esAdmin: boolean) => void
+  onAcuerdo: () => void
+  onSalir: () => void
+}) {
   const [usuario] = useState(() => authController.getCurrentUser())
   const [clave, setClave] = useState("")
   const [confirmacion, setConfirmacion] = useState("")
   const [error, setError] = useState("")
   const [guardando, setGuardando] = useState(false)
+  const [sinSesion, setSinSesion] = useState(false)
 
   // Sin sesión o ya configurada no hay nada que hacer aquí
   useEffect(() => {
     if (!usuario) onSalir()
     else if (!usuario.debeCambiarClave) onListo(usuario.role === "admin")
+    // El docente acepta el acuerdo antes de crear su contraseña
+    else if (usuario.debeAceptarAcuerdo) onAcuerdo()
   }, [])
 
   const guardar = async (event: FormEvent) => {
@@ -35,7 +46,8 @@ export default function CrearClave({ onListo, onSalir }: { onListo: (esAdmin: bo
     setGuardando(true)
     const res = await authController.cambiarClaveTemporal(clave)
     setGuardando(false)
-    if (res.success) onListo(usuario?.role === "admin")
+    if (res.success && res.sinSesion) setSinSesion(true)
+    else if (res.success) onListo(usuario?.role === "admin")
     else setError(res.message)
   }
 
@@ -44,7 +56,27 @@ export default function CrearClave({ onListo, onSalir }: { onListo: (esAdmin: bo
     onSalir()
   }
 
-  if (!usuario?.debeCambiarClave) return null
+  if (!usuario?.debeCambiarClave || usuario.debeAceptarAcuerdo) return null
+
+  if (sinSesion) {
+    return (
+      <div className="ui-view grid min-h-screen place-items-center bg-sand-50 px-4 py-10 text-sand-950">
+        <section className="w-full max-w-md rounded-[1.25rem] border border-sand-200 bg-white p-6 shadow-xl sm:p-8" role="status">
+          <h1 className="text-xl font-semibold">Tu contraseña quedó guardada</h1>
+          <p className="mt-2 text-sm leading-relaxed text-sand-600">
+            No pudimos abrir tu panel automáticamente. Inicia sesión con tu contraseña nueva.
+          </p>
+          <button
+            type="button"
+            onClick={onSalir}
+            className="mt-6 min-h-12 w-full rounded-xl bg-ink-950 px-5 font-semibold text-sand-50 hover:bg-ink-800"
+          >
+            Ir a iniciar sesión
+          </button>
+        </section>
+      </div>
+    )
+  }
 
   return (
     <div className="ui-view grid min-h-screen place-items-center bg-sand-50 px-4 py-10 text-sand-950">

@@ -102,6 +102,9 @@ export interface TeacherUser {
 
   // Entró con la contraseña temporal del administrador: debe crear la suya antes de seguir
   debeCambiarClave?: boolean
+
+  // Primer ingreso de un docente: debe aceptar el acuerdo antes de crear su contraseña
+  debeAceptarAcuerdo?: boolean
 }
 
 // Vocabulario cerrado de schema.sql (ck_intentos_paso): fases donde se traba el estudiante

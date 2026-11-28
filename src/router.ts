@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 
-export type AppView = "landing" | "portal" | "student" | "dashboard" | "planner" | "simulator" | "chat" | "editor" | "admin" | "restablecer" | "reporte" | "crear-clave"
+export type AppView = "landing" | "portal" | "student" | "dashboard" | "planner" | "simulator" | "chat" | "editor" | "admin" | "restablecer" | "reporte" | "crear-clave" | "acuerdo" | "ajustes"
 
 export const VIEW_PATHS: Record<AppView, string> = {
   landing: "/",
@@ -22,6 +22,8 @@ export const VIEW_PATHS: Record<AppView, string> = {
   admin: "/admin",
   restablecer: "/restablecer",
   "crear-clave": "/crear-clave",
+  acuerdo: "/acuerdo",
+  ajustes: "/ajustes",
   reporte: "/reporte",
 }
 
@@ -45,6 +47,8 @@ export const VIEW_TITLES: Record<AppView, string> = {
   admin: "Panel de Administración y Control de Usuarios | ECduLearn",
   restablecer: "Crear contraseña nueva | ECduLearn",
   "crear-clave": "Crea tu contraseña | ECduLearn",
+  ajustes: "Ajustes | ECduLearn",
+  acuerdo: "Antes de empezar | ECduLearn",
   reporte: "Reporte institucional | ECduLearn",
 }
 
@@ -166,6 +170,12 @@ export function getViewFromPath(pathname: string): AppView {
 
     case "/crear-clave":
       return "crear-clave"
+
+    case "/acuerdo":
+      return "acuerdo"
+
+    case "/ajustes":
+      return "ajustes"
 
     case "/admin":
 
