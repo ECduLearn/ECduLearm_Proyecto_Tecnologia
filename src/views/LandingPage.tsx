@@ -572,10 +572,17 @@ export default function LandingPage({ onEnterApp, onTeacherLogin, onStudentEnter
               </a>
             </div>
           </div>
+          <section id="acerca-de" aria-labelledby="acerca-de-titulo" className="mt-6 scroll-mt-20 border-t border-sand-300 pt-6">
+            <h2 id="acerca-de-titulo" className="font-semibold text-sand-950">
+              Acerca de
+            </h2>
+            <p className="mt-2 leading-relaxed [overflow-wrap:anywhere]">
+              Proyecto académico estudiantil de la carrera de Ingeniería de Sistemas de Información de la Pontificia Universidad Católica del Ecuador (PUCE), asignatura Emprendimiento Tecnológico, desarrollado con metodología de aprendizaje-servicio y con el apoyo de la Coordinación de Aprendizaje-Servicio. No es un producto oficial de la PUCE. Profesor tutor: Ing. Francisco Rodríguez, MsC · frodriguez@puce.edu.ec
+            </p>
+          </section>
           <p className="mt-6 border-t border-sand-300 pt-6 text-[0.8125rem] leading-relaxed text-sand-500">
             Ariel Fabricio Chacha Pilco, Scrum Master y Tech Lead · Melissa Dayana Molina Sierra, Product Owner y UX/UI ·
-            Joan Sebastian Santacruz Villamarin, Backend y base de datos. Licencia MIT. Proyecto académico de estudiantes:
-            no es un servicio oficial de la PUCE.
+            Joan Sebastian Santacruz Villamarin, Backend y base de datos. Licencia MIT.
           </p>
         </div>
       </footer>

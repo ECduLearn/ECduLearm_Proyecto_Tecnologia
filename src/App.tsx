@@ -15,6 +15,7 @@ const EditorGuia = lazy(() => import("./views/EditorGuia"));
 const ReporteInstitucional = lazy(() => import("./views/ReporteInstitucional"));
 const RestablecerClave = lazy(() => import("./views/RestablecerClave"));
 const CrearClave = lazy(() => import("./views/CrearClave"));
+const AcuerdoDocente = lazy(() => import("./views/AcuerdoDocente"));
 const PanelAdministracion = lazy(() => import("./views/PanelAdministracion"));
 // Las guardas usan dbService: se cargan junto con la vista protegida, no con la landing
 const RutaDocente = lazy(() => import("./components/RutasProtegidas").then((m) => ({ default: m.RutaDocente })));
@@ -67,8 +68,18 @@ function App() {
     return <RestablecerClave onIrAlPortal={() => setView("portal")} />
   }
 
+  if (view === "acuerdo") {
+    return <AcuerdoDocente onAceptado={() => setView("crear-clave", { replace: true })} onSalir={() => setView("portal")} />
+  }
+
   if (view === "crear-clave") {
-    return <CrearClave onListo={(esAdmin) => setView(esAdmin ? "admin" : "dashboard")} onSalir={() => setView("portal")} />
+    return (
+      <CrearClave
+        onListo={(esAdmin) => setView(esAdmin ? "admin" : "dashboard")}
+        onAcuerdo={() => setView("acuerdo", { replace: true })}
+        onSalir={() => setView("portal")}
+      />
+    )
   }
 
   let contenido: ReactNode

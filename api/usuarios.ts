@@ -5,11 +5,12 @@
 // - generar-clave (solo ADMIN): crea la cuenta de Auth o reemplaza su contraseña por una temporal de 72 h.
 // - estados (solo ADMIN): estado de acceso de cada usuario institucional.
 // - cambiar-clave (el propio usuario): cambia la temporal por la suya y quita la marca de primer ingreso.
+// - aceptar-acuerdo (el propio docente): registra el acuerdo aceptado en el primer ingreso.
 // - uso (solo ADMIN): usuarios activos y uso de la plataforma en los últimos 30 días, sin datos personales.
 
 import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 
-type Accion = "generar-clave" | "estados" | "cambiar-clave" | "uso";
+type Accion = "generar-clave" | "estados" | "cambiar-clave" | "aceptar-acuerdo" | "uso";
 type EstadoAcceso = "activo" | "pendiente" | "vencida" | "sin_acceso";
 
 class HttpError extends Error {
@@ -23,7 +24,9 @@ class HttpError extends Error {
   }
 }
 
-const ACCIONES: Accion[] = ["generar-clave", "estados", "cambiar-clave", "uso"];
+const ACCIONES: Accion[] = ["generar-clave", "estados", "cambiar-clave", "aceptar-acuerdo", "uso"];
+// Debe coincidir con src/models/acuerdoDocente.ts
+const VERSION_ACUERDO_DOCENTE = "2026-11-28";
 const VIGENCIA_CLAVE_MS = 72 * 3600 * 1000;
 const MAX_BODY_BYTES = 4_000;
 const RATE_LIMIT = { windowMs: 60_000, max: 30 };
@@ -199,11 +202,46 @@ async function estados(admin: SupabaseClient) {
   return { estados: resultado };
 }
 
+async function aceptarAcuerdo(admin: SupabaseClient, usuario: User, version: unknown, estudios: unknown) {
+  if (version !== VERSION_ACUERDO_DOCENTE) throw new HttpError(409, "acuerdo_desactualizado");
+  if (typeof estudios !== "boolean") throw new HttpError(422, "estudios_invalido");
+  const estado = estadoDe(usuario);
+  if (estado === "activo") throw new HttpError(409, "sin_cambio_pendiente");
+  if (estado === "vencida") throw new HttpError(410, "clave_vencida");
+
+  // Supabase combina app_metadata: las marcas de la contraseña temporal se conservan
+  const { error } = await admin.auth.admin.updateUserById(usuario.id, {
+    app_metadata: {
+      acuerdo_version: VERSION_ACUERDO_DOCENTE,
+      acuerdo_aceptado_en: new Date().toISOString(),
+      acuerdo_estudios: estudios,
+    },
+  });
+  if (error) {
+    console.error("[api/usuarios] registro del acuerdo falló:", error.code ?? error.status);
+    throw new HttpError(502, "auth_no_disponible");
+  }
+  return { ok: true };
+}
+
+async function exigirAcuerdo(admin: SupabaseClient, usuario: User): Promise<void> {
+  if (usuario.app_metadata?.acuerdo_version === VERSION_ACUERDO_DOCENTE) return;
+  const { data, error } = await admin
+    .from("usuarios_institucionales")
+    .select("rol")
+    .eq("auth_user_id", usuario.id)
+    .maybeSingle();
+  if (error) throw new HttpError(502, "base_no_disponible");
+  if (data?.rol === "DOCENTE") throw new HttpError(403, "acuerdo_pendiente");
+}
+
 async function cambiarClave(admin: SupabaseClient, usuario: User, nueva: unknown) {
   const clave = validarClaveNueva(nueva);
   const estado = estadoDe(usuario);
   if (estado === "activo") throw new HttpError(409, "sin_cambio_pendiente");
   if (estado === "vencida") throw new HttpError(410, "clave_vencida");
+
+  await exigirAcuerdo(admin, usuario);
 
   // Contraseña y marca cambian juntas: no se puede quitar la marca sin cambiar la contraseña
   const { error } = await admin.auth.admin.updateUserById(usuario.id, {
@@ -381,6 +419,7 @@ export async function POST(request: Request): Promise<Response> {
     const admin = clienteServicio();
     const usuario = await usuarioDelToken(admin, request);
 
+    if (accion === "aceptar-acuerdo") return json(200, await aceptarAcuerdo(admin, usuario, body.version, body.estudios));
     if (accion === "cambiar-clave") return json(200, await cambiarClave(admin, usuario, body.nueva));
 
     await exigirAdmin(admin, usuario);

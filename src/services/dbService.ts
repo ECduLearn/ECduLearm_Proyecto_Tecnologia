@@ -4,6 +4,7 @@
  * Incluye sanitización OWASP, autenticación JWT/roles, Zero-PII y fallback offline inquebrantable.
  */
 
+import { VERSION_ACUERDO_DOCENTE } from "../models/acuerdoDocente";
 import { isAuthRetryableFetchError, type SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseClient, getSupabaseConfig } from "./supabaseClient";
 import {
@@ -298,6 +299,8 @@ const MENSAJES_API_USUARIOS: Record<string, string> = {
   clave_debil: "La contraseña debe tener al menos 8 caracteres, con letras y números.",
   misma_clave: "Usa una contraseña distinta de la temporal.",
   clave_vencida: "Tu contraseña temporal venció. Pide una nueva a la administración de tu colegio.",
+  acuerdo_pendiente: "Antes debes aceptar el acuerdo. Cierra sesión y vuelve a entrar.",
+  acuerdo_desactualizado: "El acuerdo cambió. Recarga la página para leer la versión vigente.",
   sin_cambio_pendiente: "Tu contraseña ya estaba configurada.",
   rate_limited: "Hiciste muchos intentos seguidos. Espera un minuto y vuelve a intentarlo.",
   sin_conexion: "No pudimos conectar con el servidor. Revisa tu internet y vuelve a intentarlo.",
@@ -382,6 +385,8 @@ export const authController = {
             };
           }
           const usuario: TeacherUser = { ...profile, debeCambiarClave: Boolean(meta.debe_cambiar_clave) };
+          usuario.debeAceptarAcuerdo =
+            usuario.debeCambiarClave && usuario.role === "docente" && meta.acuerdo_version !== VERSION_ACUERDO_DOCENTE;
           saveCurrentUser(usuario);
           return { success: true, user: usuario, message: `Te damos la bienvenida, ${profile.name}.` };
         }
@@ -440,16 +445,34 @@ export const authController = {
     return cached;
   },
 
+  /** Primer ingreso del docente: registra en su cuenta la versión aceptada y la respuesta opcional. */
+  async aceptarAcuerdoDocente(estudios: boolean): Promise<{ success: boolean; message: string }> {
+    const res = await llamarApiUsuarios<{ ok: boolean }>({ accion: "aceptar-acuerdo", version: VERSION_ACUERDO_DOCENTE, estudios });
+    if ("error" in res) return { success: false, message: mensajeApiUsuarios(res.error) };
+    const cached = this.getCurrentUser();
+    if (cached) saveCurrentUser({ ...cached, debeAceptarAcuerdo: false });
+    return { success: true, message: "Acuerdo aceptado." };
+  },
+
   /**
    * Primer ingreso: cambia la contraseña temporal por la del usuario. Lo hace el servidor
    * (api/usuarios) para que la marca de primer ingreso solo se quite si la contraseña cambió.
    */
-  async cambiarClaveTemporal(nueva: string): Promise<{ success: boolean; message: string }> {
+  async cambiarClaveTemporal(nueva: string): Promise<{ success: boolean; sinSesion?: boolean; message: string }> {
     const res = await llamarApiUsuarios<{ ok: boolean }>({ accion: "cambiar-clave", nueva });
     if ("error" in res) return { success: false, message: mensajeApiUsuarios(res.error) };
-    // El token guardado aún trae la marca vieja: se renueva antes de seguir
-    await getSupabaseClient()?.auth.refreshSession();
+    // Al cambiar la contraseña Supabase revoca las sesiones abiertas: renovar el token fallaría,
+    // así que se abre una sesión nueva con la contraseña recién creada
     const cached = this.getCurrentUser();
+    const client = getSupabaseClient();
+    const acceso =
+      client && cached
+        ? await client.auth.signInWithPassword({ email: cached.email, password: nueva }).catch(() => null)
+        : null;
+    if (!acceso || acceso.error) {
+      clearCurrentUser();
+      return { success: true, sinSesion: true, message: "Tu contraseña quedó guardada. Inicia sesión con ella." };
+    }
     if (cached) saveCurrentUser({ ...cached, debeCambiarClave: false });
     return { success: true, message: "Listo, tu contraseña quedó guardada." };
   },
