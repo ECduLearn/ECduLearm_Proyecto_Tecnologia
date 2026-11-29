@@ -3,7 +3,7 @@ import Icon, { Logo } from "@/components/Icon"
 import ExerciseCard from "@/components/ExerciseCard"
 import PublicarAulaDialog, { type OpcionPublicar } from "@/components/PublicarAulaDialog"
 import TarjetaEjercicioLote from "@/components/TarjetaEjercicioLote"
-import { ErrorGeneracionIA, generateExerciseAI } from "@/services/aiService"
+import { ErrorGeneracionIA, generateExerciseAI, type MensajeHistorial } from "@/services/aiService"
 import { aulasController, authController, ejerciciosController, isValidUuid, planificacionesController } from "@/services/dbService"
 import { chatVacio, estadoInicialDocente } from "@/models/estadoInicialDocente"
 import {
@@ -106,7 +106,9 @@ export default function AsistenteDocente({ setView }: { setView: (next: AppView)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
   const listos = items.filter((i) => i.estado === "listo")
-  const verFormulario = !generando && (items.length === 0 || mostrarFormulario)
+  // En cuanto el docente escribe en el chat, el formulario se retira (puede volver a abrirlo con el botón)
+  const conversando = mensajes.some((m) => m.role === "user")
+  const verFormulario = !generando && ((items.length === 0 && !conversando) || mostrarFormulario)
 
   const cargarRecientes = () => {
     ejerciciosController.getMisEjercicios().then(setRecientes)
@@ -136,8 +138,25 @@ export default function AsistenteDocente({ setView }: { setView: (next: AppView)
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
   }, [mensajes, generando])
 
-  // Un ejercicio nuevo (formulario de 1, chat o «crea…»): se agrega a la lista y queda seleccionado
-  const pedirNuevo = async (etiqueta: string, instruccion: string) => {
+  // Últimos mensajes del chat para que la IA no pierda el hilo (el servidor los recorta y oculta datos personales)
+  // La bienvenida de la app no cuenta: la conversación empieza con el primer mensaje del docente
+  const historialReciente = (): MensajeHistorial[] => {
+    const mensajes = leerSesionDocente().mensajes.filter((m) => m.text?.trim())
+    const inicio = mensajes.findIndex((m) => m.role === "user")
+    if (inicio === -1) return []
+    return mensajes
+      .slice(inicio)
+      .slice(-12)
+      .map((m) => ({ role: m.role, text: m.text.slice(0, 1000) }))
+  }
+
+  // Un ejercicio nuevo (formulario de 1, chat o «crea…»): se agrega a la lista y queda seleccionado.
+  // Desde el chat, la IA recibe el mensaje y el historial; «instruccion» resume el pedido para regenerarlo.
+  const pedirNuevo = async (
+    etiqueta: string,
+    instruccion: string,
+    chat?: { mensaje: string; historial: MensajeHistorial[] },
+  ) => {
     if (generando) return
     agregarMensaje({ role: "user", text: etiqueta })
     setInput("")
@@ -146,7 +165,7 @@ export default function AsistenteDocente({ setView }: { setView: (next: AppView)
     const inicio = Date.now()
 
     try {
-      const res = await generateExerciseAI(instruccion)
+      const res = await generateExerciseAI(chat?.mensaje ?? instruccion, undefined, { historial: chat?.historial })
       // Solo un saludo o una pregunta general: la IA conversa y no hay ejercicio
       if (res.data.exercise.id === "ex-default") {
         agregarMensaje({ role: "assistant", text: res.data.reply, sinConexion: res.isOfflineFallback })
@@ -175,7 +194,7 @@ export default function AsistenteDocente({ setView }: { setView: (next: AppView)
   }
 
   // Ajuste (atajo o texto libre) del ejercicio seleccionado: los demás de la lista no cambian
-  const pedirAjuste = async (etiqueta: string, instruccion: string) => {
+  const pedirAjuste = async (etiqueta: string, instruccion: string, historial?: MensajeHistorial[]) => {
     const elegido = leerSesionDocente().item
     const base = elegido ? ejercicioDeItem(elegido) : undefined
     if (generando || !elegido || !base) return
@@ -185,7 +204,7 @@ export default function AsistenteDocente({ setView }: { setView: (next: AppView)
     const inicio = Date.now()
 
     try {
-      const res = await generateExerciseAI(instruccion, base)
+      const res = await generateExerciseAI(instruccion, base, { historial })
       let guardado: Exercise | undefined
       if (cambioReal(res.data.exercise, base)) {
         const padre = elegido.paralelos.A?.id
@@ -309,8 +328,12 @@ export default function AsistenteDocente({ setView }: { setView: (next: AppView)
     if (!limpio) return
     // Con un ejercicio seleccionado, el texto libre lo ajusta; «crea…» o «transforma…» agrega otro a la lista
     const pideNuevo = !tieneEjercicio || /^(crea|genera|diseña|transforma|convierte)\b/i.test(limpio)
-    if (pideNuevo) pedirNuevo(limpio, limpio)
-    else pedirAjuste(limpio, limpio)
+    const historial = historialReciente()
+    if (pideNuevo) {
+      // Para «Regenerar»: el pedido junta lo que el docente escribió antes en el chat («proyección de ventas», «2do BGU»)
+      const previos = historial.filter((m) => m.role === "user").slice(-3).map((m) => m.text)
+      pedirNuevo(limpio, [...previos, limpio].join(". "), { mensaje: limpio, historial })
+    } else pedirAjuste(limpio, limpio, historial)
   }
 
   // Repite el pedido del ejercicio; el anterior se borra (con sus versiones) solo si llega uno nuevo
@@ -789,7 +812,7 @@ export default function AsistenteDocente({ setView }: { setView: (next: AppView)
               <div ref={messagesEndRef} className="h-2" />
             </div>
 
-            {items.length > 0 && !verFormulario && !generando && (
+            {(items.length > 0 || conversando) && !verFormulario && !generando && (
               <div className="mt-6 flex justify-center print:hidden">
                 <button
                   type="button"
@@ -797,7 +820,7 @@ export default function AsistenteDocente({ setView }: { setView: (next: AppView)
                   className="flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-sand-400 bg-white px-4 text-sm font-semibold text-sand-700 transition hover:border-ink-400 hover:bg-ink-50 focus:outline-none focus:ring-4 focus:ring-ink-100"
                 >
                   <Icon name="plus" className="size-4" />
-                  Generar más ejercicios
+                  {items.length > 0 ? "Generar más ejercicios" : "Usar el formulario"}
                 </button>
               </div>
             )}

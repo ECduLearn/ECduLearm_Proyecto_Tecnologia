@@ -103,17 +103,24 @@ function motivoDeFallo(err: unknown): string {
  * Genera o ajusta un ejercicio. Sin respuesta de la IA devuelve un ejercicio preparado de antemano;
  * con `sinRespaldo` (lotes de varios) lanza ErrorGeneracionIA con el motivo, para no repetir plantillas.
  */
+export interface MensajeHistorial {
+  role: "user" | "assistant";
+  text: string;
+}
+
 export async function generateExerciseAI(
   prompt: string,
   currentExercise?: Exercise,
-  opciones: { sinRespaldo?: boolean } = {}
+  // historial: mensajes anteriores del chat, para que la IA no pierda el hilo de la conversación
+  opciones: { sinRespaldo?: boolean; historial?: MensajeHistorial[] } = {}
 ): Promise<AIResult<{ exercise: Exercise; reply: string }>> {
   try {
     // La solución anterior no se reenvía: el modelo la vuelve a escribir para el ejercicio ajustado
     const actual = currentExercise
       ? { ...currentExercise, solucionDocente: undefined, respuestaCorrecta: undefined, pistasSocraticas: undefined }
       : null;
-    const raw = await requestAI("exercise", { message: prompt, currentExercise: actual });
+    const history = opciones.historial?.length ? opciones.historial : undefined;
+    const raw = await requestAI("exercise", { message: prompt, currentExercise: actual, history });
 
     // Check if Gemini returned a JSON block (for exercises)
     const jsonMatch = raw.match(/\{[\s\S]*\}/);
