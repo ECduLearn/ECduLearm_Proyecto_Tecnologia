@@ -502,7 +502,7 @@ export default function LandingPage({ onEnterApp, onTeacherLogin, onStudentEnter
                 <div>
                   <dt className="font-semibold text-sand-950">Los docentes usan la cuenta del colegio</dt>
                   <dd className="mt-1 text-[0.9375rem] leading-relaxed text-sand-600">
-                    Solo acceden quienes la institución autoriza, con su correo institucional y contraseña.
+                    Solo acceden quienes la institución autoriza, con su correo y contraseña.
                   </dd>
                 </div>
                 <div>
@@ -534,7 +534,7 @@ export default function LandingPage({ onEnterApp, onTeacherLogin, onStudentEnter
                 <section>
                   <h3 className="font-semibold text-sand-950">Cuentas de docentes</h3>
                   <p className="mt-2">
-                    Usamos el correo institucional que entrega el colegio. Las contraseñas viajan cifradas y nunca se
+                    Usamos el correo que registra el colegio para cada docente. Las contraseñas viajan cifradas y nunca se
                     guardan en texto plano. Los paralelos no tienen listas con nombres de estudiantes, solo resultados del
                     grupo.
                   </p>

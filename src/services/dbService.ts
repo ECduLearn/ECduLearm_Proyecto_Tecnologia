@@ -8,7 +8,7 @@ import { VERSION_ACUERDO_DOCENTE } from "../models/acuerdoDocente";
 import { VERSION_ACUERDO_ESTUDIANTE, type VersionAcuerdoEstudiante } from "../models/acuerdoEstudiante";
 import { AVISO_CUENTA_ELIMINADA } from "../models/avisos";
 import { getPathForView } from "../router";
-import { isAuthRetryableFetchError, type SupabaseClient } from "@supabase/supabase-js";
+import { isAuthRetryableFetchError, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { getSupabaseClient, getSupabaseConfig } from "./supabaseClient";
 import {
   SEED_EJERCICIOS_PISA,
@@ -313,6 +313,7 @@ const MENSAJES_API_USUARIOS: Record<string, string> = {
   sin_cambio_pendiente: "Tu contraseña ya estaba configurada.",
   rate_limited: "Hiciste muchos intentos seguidos. Espera un minuto y vuelve a intentarlo.",
   sin_conexion: "No pudimos conectar con el servidor. Revisa tu internet y vuelve a intentarlo.",
+  correo_sin_buzon: "Ese correo no puede recibir mensajes: revisa que esté bien escrito (por ejemplo, gmail.com).",
 };
 
 function mensajeApiUsuarios(codigo: string): string {
@@ -355,6 +356,35 @@ export interface UsoPlataforma {
 export interface ClaveTemporal {
   clave: string;
   expira: string;
+  // true: el correo con la clave y el enlace salió hacia la persona
+  enviado: boolean;
+}
+
+// Primer ingreso común a la contraseña temporal y al enlace del correo
+async function abrirSesionDocente(client: SupabaseClient, authUser: User): Promise<LoginResult> {
+  const meta = authUser.app_metadata ?? {};
+  if (meta.debe_cambiar_clave && Date.parse(String(meta.clave_temporal_expira)) < Date.now()) {
+    await client.auth.signOut();
+    return {
+      success: false,
+      user: null,
+      message: "Tu acceso temporal venció. Pide uno nuevo a la administración de tu colegio.",
+    };
+  }
+  const profile = await fetchTeacherProfile(client, authUser.id);
+  if (!profile) {
+    await client.auth.signOut();
+    return {
+      success: false,
+      user: null,
+      message: "Tu cuenta existe, pero tu institución aún no la ha habilitado. Contacta con la coordinación de tu colegio.",
+    };
+  }
+  const usuario: TeacherUser = { ...profile, debeCambiarClave: Boolean(meta.debe_cambiar_clave) };
+  usuario.debeAceptarAcuerdo =
+    usuario.debeCambiarClave && usuario.role === "docente" && meta.acuerdo_version !== VERSION_ACUERDO_DOCENTE;
+  saveCurrentUser(usuario);
+  return { success: true, user: usuario, message: `Te damos la bienvenida, ${profile.name}.` };
 }
 
 export const authController = {
@@ -365,7 +395,7 @@ export const authController = {
   async loginDocente(email: string, password: string): Promise<LoginResult> {
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !password) {
-      return { success: false, user: null, message: "Escribe tu correo institucional y tu contraseña." };
+      return { success: false, user: null, message: "Escribe tu correo y tu contraseña." };
     }
     const isDemoCredentials = DEMO_ACCOUNTS[cleanEmail]?.password === password;
 
@@ -374,31 +404,7 @@ export const authController = {
       try {
         const { data, error } = await client.auth.signInWithPassword({ email: cleanEmail, password });
 
-        if (!error && data.user) {
-          const meta = data.user.app_metadata ?? {};
-          if (meta.debe_cambiar_clave && Date.parse(String(meta.clave_temporal_expira)) < Date.now()) {
-            await client.auth.signOut();
-            return {
-              success: false,
-              user: null,
-              message: "Tu contraseña temporal venció. Pide una nueva a la administración de tu colegio.",
-            };
-          }
-          const profile = await fetchTeacherProfile(client, data.user.id);
-          if (!profile) {
-            await client.auth.signOut();
-            return {
-              success: false,
-              user: null,
-              message: "Tu cuenta existe, pero tu institución aún no la ha habilitado. Contacta con la coordinación de tu colegio.",
-            };
-          }
-          const usuario: TeacherUser = { ...profile, debeCambiarClave: Boolean(meta.debe_cambiar_clave) };
-          usuario.debeAceptarAcuerdo =
-            usuario.debeCambiarClave && usuario.role === "docente" && meta.acuerdo_version !== VERSION_ACUERDO_DOCENTE;
-          saveCurrentUser(usuario);
-          return { success: true, user: usuario, message: `Te damos la bienvenida, ${profile.name}.` };
-        }
+        if (!error && data.user) return abrirSesionDocente(client, data.user);
 
         if (error && !isAuthRetryableFetchError(error)) {
           // Las cuentas demo siguen funcionando aunque no existan en Supabase Auth.
@@ -409,7 +415,7 @@ export const authController = {
             return demoLogin(cleanEmail);
           }
           if (error.code === "email_not_confirmed") {
-            return { success: false, user: null, message: "Confirma tu correo institucional con el enlace que te enviamos y vuelve a intentarlo." };
+            return { success: false, user: null, message: "Confirma tu correo con el enlace que te enviamos y vuelve a intentarlo." };
           }
           return { success: false, user: null, message: "Correo o contraseña incorrectos." };
         }
@@ -452,6 +458,19 @@ export const authController = {
       return actualizado;
     }
     return cached;
+  },
+
+  /**
+   * Destino del enlace del correo de acceso. Si la sesión es de un primer ingreso, la abre como un inicio
+   * de sesión normal para seguir con el acuerdo y la contraseña nueva. null: no es un primer ingreso.
+   */
+  async ingresarConEnlace(): Promise<LoginResult | null> {
+    const client = getSupabaseClient();
+    if (!client) return null;
+    const { data } = await client.auth.getSession();
+    const authUser = data.session?.user;
+    if (!authUser?.app_metadata?.debe_cambiar_clave) return null;
+    return abrirSesionDocente(client, authUser);
   },
 
   /** Primer ingreso del docente: registra en su cuenta la versión aceptada y la respuesta opcional. */
@@ -2178,6 +2197,25 @@ function limpiarCopiasLocalesAdmin(): void {
   }
 }
 
+// Aviso temprano de correos mal escritos (por ejemplo «gmial.com»); el servidor vuelve a comprobarlo.
+// Solo se consulta el dominio. Si el DNS no responde no se bloquea el alta.
+async function dominioRecibeCorreo(correo: string): Promise<boolean> {
+  const dominio = correo.split("@")[1];
+  if (!dominio) return false;
+  try {
+    const res = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(dominio)}&type=MX`, {
+      headers: { accept: "application/dns-json" },
+      signal: AbortSignal.timeout(3_000),
+    });
+    if (!res.ok) return true;
+    const respuesta = (await res.json()) as { Status?: number; Answer?: { type: number }[] };
+    if (respuesta.Status === 3) return false;
+    return (respuesta.Answer ?? []).some((registro) => registro.type === 15);
+  } catch {
+    return true;
+  }
+}
+
 export const adminController = {
   /**
    * Usuarios, colegios y métricas del panel en una sola carga. Si la base no responde devuelve error:
@@ -2226,7 +2264,10 @@ export const adminController = {
 
     const emailRegex = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
     if (!emailRegex.test(cleanEmail)) {
-      return { success: false, message: "El correo electrónico institucional no tiene un formato válido." };
+      return { success: false, message: "El correo electrónico no tiene un formato válido." };
+    }
+    if (!(await dominioRecibeCorreo(cleanEmail))) {
+      return { success: false, message: MENSAJES_API_USUARIOS.correo_sin_buzon };
     }
 
     const [currentUsers, instituciones] = await Promise.all([leerUsuarios(client), leerInstituciones(client)]);
@@ -2286,7 +2327,7 @@ export const adminController = {
       return {
         success: true,
         usuario: newUser,
-        message: `Usuario «${cleanNombre}» registrado sin permiso. Actívalo y genera su contraseña temporal cuando deba entrar.`,
+        message: `Usuario «${cleanNombre}» registrado sin permiso. Actívalo y envíale el acceso cuando deba entrar.`,
       };
     }
 
@@ -2296,7 +2337,7 @@ export const adminController = {
       return {
         success: true,
         usuario: newUser,
-        message: `Usuario «${cleanNombre}» registrado, pero no pudimos crear su acceso: ${acceso.message} Usa «Contraseña temporal» en la lista para reintentar.`,
+        message: `Usuario «${cleanNombre}» registrado, pero no pudimos crear su acceso: ${acceso.message} Usa «Enviar acceso» en la lista para reintentar.`,
       };
     }
     return {
@@ -2329,6 +2370,9 @@ export const adminController = {
     const cleanEmail = updates.email_institucional
       ? sanitizeInput(updates.email_institucional).toLowerCase()
       : previous.email_institucional;
+    if (cleanEmail !== previous.email_institucional && !(await dominioRecibeCorreo(cleanEmail))) {
+      return { success: false, message: MENSAJES_API_USUARIOS.correo_sin_buzon };
+    }
 
     let instNombre = previous.institucion_nombre;
     let amie = previous.codigo_amie;
@@ -2461,7 +2505,7 @@ export const adminController = {
       `Se generó una contraseña temporal para «${user?.nombre_completo ?? id}».`,
       user?.email_institucional
     );
-    return { success: true, claveTemporal: res.data, message: "Contraseña temporal generada." };
+    return { success: true, claveTemporal: res.data, message: res.data.enviado ? "Acceso enviado por correo." : "Contraseña temporal generada; el correo no salió." };
   },
 
   /** Usuarios activos y uso de la plataforma en los últimos 30 días (solo administración). */

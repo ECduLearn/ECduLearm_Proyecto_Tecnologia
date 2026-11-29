@@ -328,7 +328,7 @@ export default function PortalAcceso({
                   required
                   value={teacherEmail}
                   onChange={(e) => setTeacherEmail(e.target.value)}
-                  placeholder="nombre@colegio.edu.ec"
+                  placeholder="nombre@gmail.com"
                   autoComplete="username"
                   className="mt-1.5 min-h-12 w-full rounded-xl border border-sand-300 bg-white px-4 text-sm text-sand-900 outline-none placeholder:text-sand-400 focus:border-ink-700 focus:ring-4 focus:ring-ink-100"
                 />

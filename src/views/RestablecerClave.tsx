@@ -1,29 +1,54 @@
-import { FormEvent, useEffect, useState } from "react"
+import { FormEvent, useEffect, useRef, useState } from "react"
+import type { TeacherUser } from "@/models/types"
 import { authController } from "@/services/dbService"
 import { getSupabaseClient } from "@/services/supabaseClient"
 
 type Estado = "verificando" | "formulario" | "guardando" | "listo" | "invalido"
 
-// Destino del enlace que envía Supabase Auth para crear una contraseña nueva
-export default function RestablecerClave({ onIrAlPortal }: { onIrAlPortal: () => void }) {
+// Destino de los enlaces que envía Supabase Auth: el correo de acceso de un docente nuevo (sigue con el
+// acuerdo y su contraseña, como cualquier primer ingreso) o una recuperación de contraseña
+export default function RestablecerClave({
+  onIrAlPortal,
+  onPrimerIngreso,
+}: {
+  onIrAlPortal: () => void
+  onPrimerIngreso: (usuario: TeacherUser) => void
+}) {
   const [estado, setEstado] = useState<Estado>("verificando")
   const [clave, setClave] = useState("")
   const [confirmacion, setConfirmacion] = useState("")
   const [error, setError] = useState("")
+  const [motivoInvalido, setMotivoInvalido] = useState("")
+  const resuelto = useRef(false)
 
   useEffect(() => {
-    // El cliente lee el token del enlace al crearse y abre una sesión de recuperación
+    // El cliente lee el token del enlace al crearse y abre la sesión
     const client = getSupabaseClient()
     if (!client) {
       setEstado("invalido")
       return
     }
+
+    const alAbrirSesion = async () => {
+      if (resuelto.current) return
+      resuelto.current = true
+      const ingreso = await authController.ingresarConEnlace()
+      if (!ingreso) setEstado("formulario")
+      else if (ingreso.success && ingreso.user) onPrimerIngreso(ingreso.user)
+      else {
+        setMotivoInvalido(ingreso.message)
+        setEstado("invalido")
+      }
+    }
+
     const { data: suscripcion } = client.auth.onAuthStateChange((evento, sesion) => {
-      if (evento === "PASSWORD_RECOVERY" || sesion) setEstado("formulario")
+      // Dentro del callback no se espera a Supabase: el ingreso se resuelve en el siguiente ciclo
+      if (evento === "PASSWORD_RECOVERY" || sesion) window.setTimeout(alAbrirSesion, 0)
     })
     const espera = window.setTimeout(async () => {
       const { data } = await client.auth.getSession()
-      setEstado((actual) => (actual === "verificando" ? (data.session ? "formulario" : "invalido") : actual))
+      if (data.session) alAbrirSesion()
+      else if (!resuelto.current) setEstado("invalido")
     }, 1500)
     return () => {
       suscripcion.subscription.unsubscribe()
@@ -69,7 +94,8 @@ export default function RestablecerClave({ onIrAlPortal }: { onIrAlPortal: () =>
           <>
             <h1 className="mt-6 text-xl font-semibold">Este enlace ya no sirve</h1>
             <p className="mt-2 text-sm leading-relaxed text-sand-600">
-              Puede que haya caducado o que ya lo hayas usado. Pide uno nuevo a la administración de tu colegio.
+              {motivoInvalido ||
+                "Puede que haya caducado o que ya lo hayas usado. Si tu correo traía una contraseña temporal, entra con ella; si no, pide un acceso nuevo a la administración de tu colegio."}
             </p>
             <button
               type="button"

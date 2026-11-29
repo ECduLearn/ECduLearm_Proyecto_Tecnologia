@@ -66,7 +66,12 @@ function App() {
   }
 
   if (view === "restablecer") {
-    return <RestablecerClave onIrAlPortal={() => setView("portal")} />
+    return (
+      <RestablecerClave
+        onIrAlPortal={() => setView("portal")}
+        onPrimerIngreso={(usuario) => setView(usuario.debeAceptarAcuerdo ? "acuerdo" : "crear-clave", { replace: true })}
+      />
+    )
   }
 
   if (view === "acuerdo") {
