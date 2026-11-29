@@ -2014,64 +2014,6 @@ export const CATALOGO_ASIGNATURAS: { id: number; nombre: string }[] = [
   { id: 5, nombre: "Razonamiento Lógico y Verbal" },
 ];
 
-export const SEED_INSTITUCIONES: DbInstitucion[] = [
-  {
-    id: "00000000-0000-4000-8000-000000000000",
-    nombre: "ECduLearn HQ · Administración Central",
-    codigo_amie: "17H99999",
-    tipo_institucion: "PARTICULAR",
-    plan_suscripcion: "ACTIVA",
-    pin_grado_autonomo: "ADM001",
-    limite_docentes: 50,
-    ciudad: "Quito",
-    provincia: "Pichincha",
-  },
-  {
-    id: "11111111-1111-4111-8111-111111111111",
-    nombre: "Unidad Educativa Demo ECduLearn (PUCE)",
-    codigo_amie: "17H00000",
-    tipo_institucion: "PARTICULAR",
-    plan_suscripcion: "PILOTO",
-    pin_grado_autonomo: "GRADO1",
-    limite_docentes: 15,
-    ciudad: "Quito",
-    provincia: "Pichincha",
-  },
-  {
-    id: "22222222-2222-4222-8222-222222222222",
-    nombre: "Colegio Experimental 24 de Mayo",
-    codigo_amie: "17H00024",
-    tipo_institucion: "FISCAL",
-    plan_suscripcion: "CONVENIO",
-    pin_grado_autonomo: "24MAYO",
-    limite_docentes: 25,
-    ciudad: "Quito",
-    provincia: "Pichincha",
-  },
-  {
-    id: "33333333-3333-4333-8333-333333333333",
-    nombre: "Unidad Educativa Manuela Cañizares",
-    codigo_amie: "17H00035",
-    tipo_institucion: "FISCAL",
-    plan_suscripcion: "ACTIVA",
-    pin_grado_autonomo: "MANUEL",
-    limite_docentes: 20,
-    ciudad: "Quito",
-    provincia: "Pichincha",
-  },
-  {
-    id: "44444444-4444-4444-8444-444444444444",
-    nombre: "Colegio San Gabriel de Quito",
-    codigo_amie: "17H00048",
-    tipo_institucion: "FISCOMISIONAL",
-    plan_suscripcion: "ACTIVA",
-    pin_grado_autonomo: "SANGAB",
-    limite_docentes: 30,
-    ciudad: "Quito",
-    provincia: "Pichincha",
-  },
-];
-
 export interface UsuarioConDetalles extends DbUsuarioInstitucional {
   institucion_nombre?: string;
   codigo_amie?: string;
@@ -2079,135 +2021,6 @@ export interface UsuarioConDetalles extends DbUsuarioInstitucional {
   created_at?: string;
   ultimo_acceso_en?: string;
 }
-
-export const SEED_USUARIOS_INSTITUCIONALES: UsuarioConDetalles[] = [
-  {
-    id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
-    institucion_id: "00000000-0000-4000-8000-000000000000",
-    nombre_completo: "Joan Sebastian Santacruz",
-    email_institucional: "joan.santacruz@ecdulearn.edu.ec",
-    rol: "ADMIN",
-    asignatura_principal_id: 1,
-    activo: true,
-    institucion_nombre: "ECduLearn HQ · Administración Central",
-    codigo_amie: "17H99999",
-    asignatura_nombre: "Matemáticas y Algoritmos",
-    created_at: "2026-09-01T08:00:00Z",
-    ultimo_acceso_en: "Hace 5 minutos",
-  },
-  {
-    id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-    institucion_id: "00000000-0000-4000-8000-000000000000",
-    nombre_completo: "Ariel Fabricio Chacha",
-    email_institucional: "ariel.chacha@ecdulearn.edu.ec",
-    rol: "ADMIN",
-    asignatura_principal_id: 1,
-    activo: true,
-    institucion_nombre: "ECduLearn HQ · Administración Central",
-    codigo_amie: "17H99999",
-    asignatura_nombre: "Matemáticas y Arquitectura",
-    created_at: "2026-09-01T08:00:00Z",
-    ultimo_acceso_en: "Hace 12 minutos",
-  },
-  {
-    id: "99999999-9999-4999-8999-999999999999",
-    institucion_id: "00000000-0000-4000-8000-000000000000",
-    nombre_completo: "Super Administrador ECduLearn",
-    email_institucional: "admin@ecdulearn.edu.ec",
-    rol: "ADMIN",
-    asignatura_principal_id: 1,
-    activo: true,
-    institucion_nombre: "ECduLearn HQ · Administración Central",
-    codigo_amie: "17H99999",
-    asignatura_nombre: "Administración General",
-    created_at: "2026-08-15T08:00:00Z",
-    ultimo_acceso_en: "Activo ahora",
-  },
-  {
-    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-    institucion_id: "11111111-1111-4111-8111-111111111111",
-    nombre_completo: "Docente Demo PUCE",
-    email_institucional: "docente@puce.edu.ec",
-    rol: "DOCENTE",
-    asignatura_principal_id: 1,
-    activo: true,
-    institucion_nombre: "Unidad Educativa Demo ECduLearn (PUCE)",
-    codigo_amie: "17H00000",
-    asignatura_nombre: "Matemáticas",
-    created_at: "2026-10-01T08:00:00Z",
-    ultimo_acceso_en: "Hace 1 hora",
-  },
-  {
-    id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
-    institucion_id: "11111111-1111-4111-8111-111111111111",
-    nombre_completo: "Mgs. Roberto Paredes (Rectorado PUCE)",
-    email_institucional: "rector@puce.edu.ec",
-    rol: "COORDINADOR_RECTOR",
-    asignatura_principal_id: null,
-    activo: true,
-    institucion_nombre: "Unidad Educativa Demo ECduLearn (PUCE)",
-    codigo_amie: "17H00000",
-    asignatura_nombre: "Coordinación Pedagógica",
-    created_at: "2026-10-01T08:00:00Z",
-    ultimo_acceso_en: "Ayer",
-  },
-  {
-    id: "55555555-5555-4555-8555-555555555555",
-    institucion_id: "22222222-2222-4222-8222-222222222222",
-    nombre_completo: "Prof. Marco Andrade",
-    email_institucional: "marco.andrade@24demayo.edu.ec",
-    rol: "DOCENTE",
-    asignatura_principal_id: 1,
-    activo: true,
-    institucion_nombre: "Colegio Experimental 24 de Mayo",
-    codigo_amie: "17H00024",
-    asignatura_nombre: "Matemáticas",
-    created_at: "2026-10-05T08:00:00Z",
-    ultimo_acceso_en: "Hace 3 horas",
-  },
-  {
-    id: "66666666-6666-4666-8666-666666666666",
-    institucion_id: "33333333-3333-4333-8333-333333333333",
-    nombre_completo: "Lcda. Patricia Morales",
-    email_institucional: "patricia.morales@manuela.edu.ec",
-    rol: "DOCENTE",
-    asignatura_principal_id: 2,
-    activo: true,
-    institucion_nombre: "Unidad Educativa Manuela Cañizares",
-    codigo_amie: "17H00035",
-    asignatura_nombre: "Física",
-    created_at: "2026-10-08T08:00:00Z",
-    ultimo_acceso_en: "Hace 2 días",
-  },
-  {
-    id: "77777777-7777-4777-8777-777777777777",
-    institucion_id: "44444444-4444-4444-8444-444444444444",
-    nombre_completo: "Lic. Carlos Mendoza",
-    email_institucional: "carlos.mendoza@sangabriel.edu.ec",
-    rol: "DOCENTE",
-    asignatura_principal_id: 1,
-    activo: true,
-    institucion_nombre: "Colegio San Gabriel de Quito",
-    codigo_amie: "17H00048",
-    asignatura_nombre: "Matemáticas",
-    created_at: "2026-10-10T08:00:00Z",
-    ultimo_acceso_en: "Hace 4 horas",
-  },
-  {
-    id: "88888888-8888-4888-8888-888888888888",
-    institucion_id: "44444444-4444-4444-8444-444444444444",
-    nombre_completo: "Dra. Carmen Salazar",
-    email_institucional: "carmen.salazar@sangabriel.edu.ec",
-    rol: "COORDINADOR_RECTOR",
-    asignatura_principal_id: null,
-    activo: false,
-    institucion_nombre: "Colegio San Gabriel de Quito",
-    codigo_amie: "17H00048",
-    asignatura_nombre: "Vicerrectorado Académico",
-    created_at: "2026-10-10T08:00:00Z",
-    ultimo_acceso_en: "Hace 5 días",
-  },
-];
 
 function recordAuditLog(
   accion: DbAuditLog["accion"],
@@ -2237,23 +2050,21 @@ function recordAuditLog(
   }
 }
 
-// Las escrituras de administración van a la base solo con una sesión real; la cuenta demo trabaja en este navegador
+// El panel de administración trabaja siempre contra la base: sin una sesión real de administrador no hay datos
 function clienteAdmin(): SupabaseClient | null {
   const client = getSupabaseClient();
   const user = authController.getCurrentUser();
   return client && user && user.role === "admin" && !user.isDemo && isValidUuid(user.id) ? client : null;
 }
 
-// Las escrituras de administración exigen rol admin también en modo demo (no tocan ni el localStorage)
 function esAdmin(): boolean {
   return authController.getCurrentUser()?.role === "admin";
 }
 
 const ACCESO_DENEGADO_ADMIN = "Acceso denegado: se requiere perfil de Administrador.";
-
-function sufijoDemo(): string {
-  return clienteAdmin() ? "" : " (sin conexión: solo en este dispositivo)";
-}
+const SIN_CONEXION_ADMIN =
+  "Sin conexión con la base de datos no se pueden hacer cambios. Vuelve a intentarlo cuando tengas conexión.";
+const LECTURA_FALLIDA_ADMIN = "No pudimos leer los datos actuales de la base de datos. Vuelve a intentarlo.";
 
 function mensajeErrorAdmin(error: { code?: string; message: string }, accion: string): string {
   console.warn(`[adminController] ${accion} rechazado (${error.code}): ${error.message}`);
@@ -2264,51 +2075,130 @@ function mensajeErrorAdmin(error: { code?: string; message: string }, accion: st
   return "No pudimos guardar el cambio en la base de datos. Vuelve a intentarlo.";
 }
 
+export interface EstadisticasAdmin {
+  totalUsuarios: number;
+  docentesActivos: number;
+  coordinadores: number;
+  administradores: number;
+  usuariosInactivos: number;
+  totalInstituciones: number;
+  totalCupos: number;
+  cuposUtilizados: number;
+  pctUtilizacion: number;
+}
+
+export type ResultadoPanelAdmin =
+  | { estado: "ok"; usuarios: UsuarioConDetalles[]; instituciones: DbInstitucion[]; stats: EstadisticasAdmin }
+  | { estado: "error"; mensaje: string };
+
+function calcularEstadisticas(usuarios: UsuarioConDetalles[], instituciones: DbInstitucion[]): EstadisticasAdmin {
+  const totalCupos = instituciones.reduce((acc, curr) => acc + (curr.limite_docentes || 0), 0);
+  const cuposUtilizados = usuarios.filter((u) => u.rol === "DOCENTE").length;
+  return {
+    totalUsuarios: usuarios.length,
+    docentesActivos: usuarios.filter((u) => u.rol === "DOCENTE" && u.activo).length,
+    coordinadores: usuarios.filter((u) => u.rol === "COORDINADOR_RECTOR").length,
+    administradores: usuarios.filter((u) => u.rol === "ADMIN").length,
+    usuariosInactivos: usuarios.filter((u) => !u.activo).length,
+    totalInstituciones: instituciones.length,
+    totalCupos,
+    cuposUtilizados,
+    pctUtilizacion: totalCupos > 0 ? Math.round((cuposUtilizados / totalCupos) * 100) : 0,
+  };
+}
+
+interface FilaUsuarioDb {
+  id: string;
+  institucion_id: string;
+  nombre_completo: string;
+  email_institucional: string;
+  rol: UsuarioConDetalles["rol"];
+  asignatura_principal_id: number | null;
+  activo: boolean;
+  created_at?: string;
+  ultimo_acceso_en?: string | null;
+  instituciones?: { nombre: string | null; codigo_amie: string | null } | null;
+  asignaturas?: { nombre: string | null } | null;
+}
+
+// null: la consulta falló (sin conexión, permisos o error de la base); [] es una lista vacía de verdad
+async function leerUsuarios(client: SupabaseClient): Promise<UsuarioConDetalles[] | null> {
+  try {
+    const { data, error } = await client
+      .from("usuarios_institucionales")
+      .select("*, instituciones(nombre, codigo_amie), asignaturas(nombre)")
+      // «Cuenta eliminada» no es una persona: solo agrupa contenido anónimo
+      .not("email_institucional", "like", "%@cuentas.invalid")
+      .order("created_at", { ascending: false });
+    if (error || !data) {
+      console.warn(`[adminController] Lectura de usuarios rechazada (${error?.code}): ${error?.message}`);
+      return null;
+    }
+    return (data as FilaUsuarioDb[]).map((u) => ({
+      id: u.id,
+      institucion_id: u.institucion_id,
+      nombre_completo: u.nombre_completo,
+      email_institucional: u.email_institucional,
+      rol: u.rol,
+      asignatura_principal_id: u.asignatura_principal_id,
+      activo: u.activo,
+      institucion_nombre: u.instituciones?.nombre || "Institución Educativa",
+      codigo_amie: u.instituciones?.codigo_amie || "N/A",
+      asignatura_nombre: u.asignaturas?.nombre || "Sin Asignar",
+      created_at: u.created_at,
+      ultimo_acceso_en: u.ultimo_acceso_en || "No registrado",
+    }));
+  } catch (err) {
+    console.warn("[adminController] Supabase no respondió al leer usuarios:", err instanceof Error ? err.name : err);
+    return null;
+  }
+}
+
+async function leerInstituciones(client: SupabaseClient): Promise<DbInstitucion[] | null> {
+  try {
+    const { data, error } = await client.from("instituciones").select("*").order("nombre", { ascending: true });
+    if (error || !data) {
+      console.warn(`[adminController] Lectura de instituciones rechazada (${error?.code}): ${error?.message}`);
+      return null;
+    }
+    return data as DbInstitucion[];
+  } catch (err) {
+    console.warn("[adminController] Supabase no respondió al leer instituciones:", err instanceof Error ? err.name : err);
+    return null;
+  }
+}
+
+// Restos del antiguo modo sin conexión, que guardaba usuarios y colegios ficticios en el navegador
+function limpiarCopiasLocalesAdmin(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.LOCAL_USUARIOS);
+    localStorage.removeItem(STORAGE_KEYS.LOCAL_INSTITUCIONES);
+  } catch (err) {
+    console.warn("[adminController] No se pudieron limpiar las copias locales:", err instanceof Error ? err.name : err);
+  }
+}
+
 export const adminController = {
   /**
-   * Obtiene la lista de usuarios institucionales (con nombres de colegio y asignatura).
+   * Usuarios, colegios y métricas del panel en una sola carga. Si la base no responde devuelve error:
+   * el panel nunca muestra usuarios ni cifras que no salgan de la base.
    */
-  async getUsuarios(): Promise<UsuarioConDetalles[]> {
+  async cargarPanel(): Promise<ResultadoPanelAdmin> {
+    if (!esAdmin()) return { estado: "error", mensaje: ACCESO_DENEGADO_ADMIN };
     const client = clienteAdmin();
-    if (client) {
-      try {
-        const { data, error } = await client
-          .from("usuarios_institucionales")
-          .select("*, instituciones(nombre, codigo_amie), asignaturas(nombre)")
-          // «Cuenta eliminada» no es una persona: solo agrupa contenido anónimo
-          .not("email_institucional", "like", "%@cuentas.invalid")
-          .order("created_at", { ascending: false });
-
-        if (!error && data) {
-          return data.map((u: any) => ({
-            id: u.id,
-            institucion_id: u.institucion_id,
-            nombre_completo: u.nombre_completo,
-            email_institucional: u.email_institucional,
-            rol: u.rol,
-            asignatura_principal_id: u.asignatura_principal_id,
-            activo: u.activo,
-            institucion_nombre: u.instituciones?.nombre || "Institución Educativa",
-            codigo_amie: u.instituciones?.codigo_amie || "N/A",
-            asignatura_nombre: u.asignaturas?.nombre || "Sin Asignar",
-            created_at: u.created_at,
-            ultimo_acceso_en: u.ultimo_acceso_en || "No registrado",
-          }));
-        }
-      } catch (err) {
-        console.warn("[adminController] Consulta a Supabase no disponible, usando fallback local:", err);
-      }
+    if (!client) {
+      return {
+        estado: "error",
+        mensaje: "No hay conexión con la base de datos. Revisa tu internet y vuelve a iniciar sesión si el problema sigue.",
+      };
     }
+    limpiarCopiasLocalesAdmin();
 
-    // Fallback LocalStorage
-    if (typeof window !== "undefined") {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEYS.LOCAL_USUARIOS);
-        if (raw) return JSON.parse(raw);
-        localStorage.setItem(STORAGE_KEYS.LOCAL_USUARIOS, JSON.stringify(SEED_USUARIOS_INSTITUCIONALES));
-      } catch {}
+    const [usuarios, instituciones] = await Promise.all([leerUsuarios(client), leerInstituciones(client)]);
+    if (!usuarios || !instituciones) {
+      return { estado: "error", mensaje: "No pudimos cargar los usuarios y colegios desde la base de datos." };
     }
-    return SEED_USUARIOS_INSTITUCIONALES;
+    return { estado: "ok", usuarios, instituciones, stats: calcularEstadisticas(usuarios, instituciones) };
   },
 
   /**
@@ -2324,6 +2214,9 @@ export const adminController = {
     activo?: boolean;
   }): Promise<{ success: boolean; usuario?: UsuarioConDetalles; claveTemporal?: ClaveTemporal; message: string }> {
     if (!esAdmin()) return { success: false, message: ACCESO_DENEGADO_ADMIN };
+    const client = clienteAdmin();
+    if (!client) return { success: false, message: SIN_CONEXION_ADMIN };
+
     const cleanEmail = sanitizeInput(data.email_institucional).toLowerCase();
     const cleanNombre = sanitizeInput(data.nombre_completo);
 
@@ -2336,13 +2229,14 @@ export const adminController = {
       return { success: false, message: "El correo electrónico institucional no tiene un formato válido." };
     }
 
-    const currentUsers = await this.getUsuarios();
+    const [currentUsers, instituciones] = await Promise.all([leerUsuarios(client), leerInstituciones(client)]);
+    if (!currentUsers || !instituciones) return { success: false, message: LECTURA_FALLIDA_ADMIN };
+
     if (currentUsers.some((u) => u.email_institucional.toLowerCase() === cleanEmail)) {
       return { success: false, message: `Ya existe un usuario registrado con el correo «${cleanEmail}».` };
     }
 
     // Validar límite de docentes de la institución (regla de negocio SQL fn_validar_limite_docentes)
-    const instituciones = await this.getInstituciones();
     const inst = instituciones.find((i) => i.id === data.institucion_id);
     if (inst && data.rol === "DOCENTE") {
       const docentesInst = currentUsers.filter((u) => u.institucion_id === inst.id && u.rol === "DOCENTE" && u.activo);
@@ -2354,15 +2248,10 @@ export const adminController = {
       }
     }
 
-    const newId =
-      typeof crypto !== "undefined" && crypto.randomUUID
-        ? crypto.randomUUID()
-        : "usr-" + Date.now() + "-" + Math.random().toString(36).substring(2, 8);
-
     const asig = CATALOGO_ASIGNATURAS.find((a) => a.id === data.asignatura_principal_id);
 
     const newUser: UsuarioConDetalles = {
-      id: newId,
+      id: crypto.randomUUID(),
       institucion_id: data.institucion_id,
       nombre_completo: cleanNombre,
       email_institucional: cleanEmail,
@@ -2376,26 +2265,16 @@ export const adminController = {
       ultimo_acceso_en: "Pendiente de primer ingreso",
     };
 
-    // Intentar inserción en Supabase
-    const client = clienteAdmin();
-    if (client) {
-      const { error } = await client.from("usuarios_institucionales").insert({
-          id: newUser.id,
-          institucion_id: newUser.institucion_id,
-          nombre_completo: newUser.nombre_completo,
-          email_institucional: newUser.email_institucional,
-          rol: newUser.rol,
-          asignatura_principal_id: newUser.asignatura_principal_id,
-          activo: newUser.activo,
-        });
-      if (error) return { success: false, message: mensajeErrorAdmin(error, "Crear usuario") };
-    }
-
-    // Persistir localmente
-    const updatedList = [newUser, ...currentUsers];
-    if (typeof window !== "undefined") {
-      localStorage.setItem(STORAGE_KEYS.LOCAL_USUARIOS, JSON.stringify(updatedList));
-    }
+    const { error } = await client.from("usuarios_institucionales").insert({
+      id: newUser.id,
+      institucion_id: newUser.institucion_id,
+      nombre_completo: newUser.nombre_completo,
+      email_institucional: newUser.email_institucional,
+      rol: newUser.rol,
+      asignatura_principal_id: newUser.asignatura_principal_id,
+      activo: newUser.activo,
+    });
+    if (error) return { success: false, message: mensajeErrorAdmin(error, "Crear usuario") };
 
     recordAuditLog(
       "CREACION_USUARIO",
@@ -2403,9 +2282,6 @@ export const adminController = {
       cleanEmail
     );
 
-    if (!client) {
-      return { success: true, usuario: newUser, message: `Usuario «${cleanNombre}» registrado${sufijoDemo()}.` };
-    }
     if (!newUser.activo) {
       return {
         success: true,
@@ -2439,20 +2315,26 @@ export const adminController = {
     updates: Partial<UsuarioConDetalles>
   ): Promise<{ success: boolean; usuario?: UsuarioConDetalles; message: string }> {
     if (!esAdmin()) return { success: false, message: ACCESO_DENEGADO_ADMIN };
-    const list = await this.getUsuarios();
-    const index = list.findIndex((u) => u.id === id);
-    if (index === -1) {
+    const client = clienteAdmin();
+    if (!client) return { success: false, message: SIN_CONEXION_ADMIN };
+
+    const list = await leerUsuarios(client);
+    if (!list) return { success: false, message: LECTURA_FALLIDA_ADMIN };
+    const previous = list.find((u) => u.id === id);
+    if (!previous) {
       return { success: false, message: "El usuario no fue encontrado en la base de datos." };
     }
 
-    const previous = list[index];
     const cleanNombre = updates.nombre_completo ? sanitizeInput(updates.nombre_completo) : previous.nombre_completo;
-    const cleanEmail = updates.email_institucional ? sanitizeInput(updates.email_institucional).toLowerCase() : previous.email_institucional;
+    const cleanEmail = updates.email_institucional
+      ? sanitizeInput(updates.email_institucional).toLowerCase()
+      : previous.email_institucional;
 
     let instNombre = previous.institucion_nombre;
     let amie = previous.codigo_amie;
     if (updates.institucion_id && updates.institucion_id !== previous.institucion_id) {
-      const instituciones = await this.getInstituciones();
+      const instituciones = await leerInstituciones(client);
+      if (!instituciones) return { success: false, message: LECTURA_FALLIDA_ADMIN };
       const inst = instituciones.find((i) => i.id === updates.institucion_id);
       if (inst) {
         instNombre = inst.nombre;
@@ -2476,27 +2358,18 @@ export const adminController = {
       asignatura_nombre: asigNombre,
     };
 
-    list[index] = updatedUser;
-
-    const client = clienteAdmin();
-    if (client) {
-      const { error } = await client
-          .from("usuarios_institucionales")
-          .update({
-            nombre_completo: updatedUser.nombre_completo,
-            email_institucional: updatedUser.email_institucional,
-            rol: updatedUser.rol,
-            institucion_id: updatedUser.institucion_id,
-            asignatura_principal_id: updatedUser.asignatura_principal_id,
-            activo: updatedUser.activo,
-          })
-          .eq("id", id);
-      if (error) return { success: false, message: mensajeErrorAdmin(error, "Editar usuario") };
-    }
-
-    if (typeof window !== "undefined") {
-      localStorage.setItem(STORAGE_KEYS.LOCAL_USUARIOS, JSON.stringify(list));
-    }
+    const { error } = await client
+      .from("usuarios_institucionales")
+      .update({
+        nombre_completo: updatedUser.nombre_completo,
+        email_institucional: updatedUser.email_institucional,
+        rol: updatedUser.rol,
+        institucion_id: updatedUser.institucion_id,
+        asignatura_principal_id: updatedUser.asignatura_principal_id,
+        activo: updatedUser.activo,
+      })
+      .eq("id", id);
+    if (error) return { success: false, message: mensajeErrorAdmin(error, "Editar usuario") };
 
     const rolCambio = previous.rol !== updatedUser.rol;
     recordAuditLog(
@@ -2508,7 +2381,7 @@ export const adminController = {
     return {
       success: true,
       usuario: updatedUser,
-      message: `Usuario «${updatedUser.nombre_completo}» actualizado${sufijoDemo()}.`,
+      message: `Usuario «${updatedUser.nombre_completo}» actualizado.`,
     };
   },
 
@@ -2517,21 +2390,16 @@ export const adminController = {
    */
   async toggleUsuarioActivo(id: string, activo: boolean): Promise<{ success: boolean; message: string }> {
     if (!esAdmin()) return { success: false, message: ACCESO_DENEGADO_ADMIN };
-    const list = await this.getUsuarios();
+    const client = clienteAdmin();
+    if (!client) return { success: false, message: SIN_CONEXION_ADMIN };
+
+    const list = await leerUsuarios(client);
+    if (!list) return { success: false, message: LECTURA_FALLIDA_ADMIN };
     const user = list.find((u) => u.id === id);
     if (!user) return { success: false, message: "Usuario no encontrado." };
 
-    user.activo = activo;
-
-    const client = clienteAdmin();
-    if (client) {
-      const { error } = await client.from("usuarios_institucionales").update({ activo }).eq("id", id);
-      if (error) return { success: false, message: mensajeErrorAdmin(error, "Activar o desactivar usuario") };
-    }
-
-    if (typeof window !== "undefined") {
-      localStorage.setItem(STORAGE_KEYS.LOCAL_USUARIOS, JSON.stringify(list));
-    }
+    const { error } = await client.from("usuarios_institucionales").update({ activo }).eq("id", id);
+    if (error) return { success: false, message: mensajeErrorAdmin(error, "Activar o desactivar usuario") };
 
     recordAuditLog(
       activo ? "ACTIVACION_USUARIO" : "DESACTIVACION_USUARIO",
@@ -2554,21 +2422,16 @@ export const adminController = {
    */
   async deleteUsuario(id: string): Promise<{ success: boolean; message: string }> {
     if (!esAdmin()) return { success: false, message: ACCESO_DENEGADO_ADMIN };
-    const list = await this.getUsuarios();
+    const client = clienteAdmin();
+    if (!client) return { success: false, message: SIN_CONEXION_ADMIN };
+
+    const list = await leerUsuarios(client);
+    if (!list) return { success: false, message: LECTURA_FALLIDA_ADMIN };
     const user = list.find((u) => u.id === id);
     if (!user) return { success: false, message: "Usuario no encontrado." };
 
-    const remaining = list.filter((u) => u.id !== id);
-
-    const client = clienteAdmin();
-    if (client) {
-      const { error } = await client.from("usuarios_institucionales").delete().eq("id", id);
-      if (error) return { success: false, message: mensajeErrorAdmin(error, "Eliminar usuario") };
-    }
-
-    if (typeof window !== "undefined") {
-      localStorage.setItem(STORAGE_KEYS.LOCAL_USUARIOS, JSON.stringify(remaining));
-    }
+    const { error } = await client.from("usuarios_institucionales").delete().eq("id", id);
+    if (error) return { success: false, message: mensajeErrorAdmin(error, "Eliminar usuario") };
 
     recordAuditLog(
       "ELIMINACION_USUARIO",
@@ -2576,10 +2439,7 @@ export const adminController = {
       user.email_institucional
     );
 
-    return {
-      success: true,
-      message: `Usuario «${user.nombre_completo}» eliminado${sufijoDemo()}.`,
-    };
+    return { success: true, message: `Usuario «${user.nombre_completo}» eliminado.` };
   },
 
   /**
@@ -2588,13 +2448,14 @@ export const adminController = {
    */
   async generarClaveTemporal(id: string): Promise<{ success: boolean; claveTemporal?: ClaveTemporal; message: string }> {
     if (!esAdmin()) return { success: false, message: ACCESO_DENEGADO_ADMIN };
-    if (!clienteAdmin()) {
+    const client = clienteAdmin();
+    if (!client) {
       return { success: false, message: "Sin conexión con el servidor no se pueden crear accesos. Vuelve a intentarlo cuando tengas conexión." };
     }
     const res = await llamarApiUsuarios<ClaveTemporal>({ accion: "generar-clave", usuarioId: id });
     if ("error" in res) return { success: false, message: mensajeApiUsuarios(res.error) };
 
-    const user = (await this.getUsuarios()).find((u) => u.id === id);
+    const user = (await leerUsuarios(client))?.find((u) => u.id === id);
     recordAuditLog(
       "RESET_PASSWORD",
       `Se generó una contraseña temporal para «${user?.nombre_completo ?? id}».`,
@@ -2624,50 +2485,20 @@ export const adminController = {
   },
 
   /**
-   * Obtiene la lista de instituciones educativas / colegios B2B.
-   */
-  async getInstituciones(): Promise<DbInstitucion[]> {
-    const client = clienteAdmin();
-    if (client) {
-      try {
-        const { data, error } = await client
-          .from("instituciones")
-          .select("*")
-          .order("nombre", { ascending: true });
-
-        if (!error && data) {
-          return data;
-        }
-      } catch (err) {
-        console.warn("[adminController] Supabase instituciones no disponible:", err);
-      }
-    }
-
-    if (typeof window !== "undefined") {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEYS.LOCAL_INSTITUCIONES);
-        if (raw) return JSON.parse(raw);
-        localStorage.setItem(STORAGE_KEYS.LOCAL_INSTITUCIONES, JSON.stringify(SEED_INSTITUCIONES));
-      } catch {}
-    }
-    return SEED_INSTITUCIONES;
-  },
-
-  /**
    * Registra una nueva institución educativa asociada.
    */
   async createInstitucion(
     data: Omit<DbInstitucion, "id">
   ): Promise<{ success: boolean; institucion?: DbInstitucion; message: string }> {
     if (!esAdmin()) return { success: false, message: ACCESO_DENEGADO_ADMIN };
+    const client = clienteAdmin();
+    if (!client) return { success: false, message: SIN_CONEXION_ADMIN };
+
     const cleanNombre = sanitizeInput(data.nombre);
     const cleanAmie = sanitizeInput(data.codigo_amie || "").toUpperCase();
 
     const newInst: DbInstitucion = {
-      id:
-        typeof crypto !== "undefined" && crypto.randomUUID
-          ? crypto.randomUUID()
-          : "inst-" + Date.now(),
+      id: crypto.randomUUID(),
       nombre: cleanNombre,
       codigo_amie: cleanAmie || null,
       tipo_institucion: data.tipo_institucion,
@@ -2678,86 +2509,29 @@ export const adminController = {
       provincia: data.provincia || "Pichincha",
     };
 
-    const client = clienteAdmin();
-    if (client) {
-      const { error } = await client.from("instituciones").insert(newInst);
-      if (error) return { success: false, message: mensajeErrorAdmin(error, "Crear colegio") };
-    }
-
-    const list = await this.getInstituciones();
-    const updated = [...list, newInst];
-    if (typeof window !== "undefined") {
-      localStorage.setItem(STORAGE_KEYS.LOCAL_INSTITUCIONES, JSON.stringify(updated));
-    }
+    const { error } = await client.from("instituciones").insert(newInst);
+    if (error) return { success: false, message: mensajeErrorAdmin(error, "Crear colegio") };
 
     recordAuditLog(
       "CREACION_COLEGIO",
       `Se registró la nueva institución educativa «${newInst.nombre}» con cupo para ${newInst.limite_docentes} docentes.`
     );
 
-    return {
-      success: true,
-      institucion: newInst,
-      message: `Colegio «${newInst.nombre}» registrado${sufijoDemo()}.`,
-    };
+    return { success: true, institucion: newInst, message: `Colegio «${newInst.nombre}» registrado.` };
   },
 
   /**
-   * Obtiene los registros de auditoría de acciones administrativas.
+   * Registro de acciones administrativas hechas desde este navegador. Vacío si todavía no hay ninguna.
    */
   getAuditLogs(): DbAuditLog[] {
     if (typeof window === "undefined") return [];
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.LOCAL_AUDITORIA);
-      if (raw) return JSON.parse(raw);
-    } catch {}
-    return [
-      {
-        id: "log-seed-1",
-        timestamp: "2026-10-27 19:30:00 · Hoy",
-        autor: "Joan Sebastian Santacruz (Fundador)",
-        accion: "CREACION_USUARIO",
-        detalle: "Se dio de alta al Docente Demo PUCE con asignación a Matemáticas.",
-        target_email: "docente@puce.edu.ec",
-      },
-      {
-        id: "log-seed-2",
-        timestamp: "2026-10-27 18:45:00 · Hoy",
-        autor: "Ariel Fabricio Chacha (Tech Lead)",
-        accion: "MODIFICACION_PERMISOS",
-        detalle: "Se activaron políticas de aislamiento relacional Cero-PII para colegios de Quito.",
-      },
-    ];
-  },
-
-  /**
-   * Obtiene métricas globales del tenant para el dashboard de administración.
-   */
-  async getAdminStats() {
-    const usuarios = await this.getUsuarios();
-    const instituciones = await this.getInstituciones();
-
-    const totalUsuarios = usuarios.length;
-    const docentesActivos = usuarios.filter((u) => u.rol === "DOCENTE" && u.activo).length;
-    const coordinadores = usuarios.filter((u) => u.rol === "COORDINADOR_RECTOR").length;
-    const administradores = usuarios.filter((u) => u.rol === "ADMIN").length;
-    const usuariosInactivos = usuarios.filter((u) => !u.activo).length;
-
-    const totalCupos = instituciones.reduce((acc, curr) => acc + (curr.limite_docentes || 0), 0);
-    const cuposUtilizados = usuarios.filter((u) => u.rol === "DOCENTE").length;
-    const pctUtilizacion = totalCupos > 0 ? Math.round((cuposUtilizados / totalCupos) * 100) : 0;
-
-    return {
-      totalUsuarios,
-      docentesActivos,
-      coordinadores,
-      administradores,
-      usuariosInactivos,
-      totalInstituciones: instituciones.length,
-      totalCupos,
-      cuposUtilizados,
-      pctUtilizacion,
-    };
+      return raw ? (JSON.parse(raw) as DbAuditLog[]) : [];
+    } catch (err) {
+      console.warn("[adminController] Registro de auditoría ilegible:", err instanceof Error ? err.name : err);
+      return [];
+    }
   },
 
   /**

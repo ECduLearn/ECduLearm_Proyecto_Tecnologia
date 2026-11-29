@@ -7,6 +7,7 @@ import {
   DbInstitucion,
   UsuarioConDetalles,
   type ClaveTemporal,
+  type EstadisticasAdmin,
   type EstadoAcceso,
 } from "@/services/dbService"
 import ClaveTemporalDialog, { type FaseClave } from "@/components/ClaveTemporalDialog"
@@ -36,7 +37,7 @@ export default function PanelAdministracion({
   const [usuarios, setUsuarios] = useState<UsuarioConDetalles[]>([])
   const [instituciones, setInstituciones] = useState<DbInstitucion[]>([])
   const [auditLogs, setAuditLogs] = useState<DbAuditLog[]>([])
-  const [stats, setStats] = useState({
+  const [stats, setStats] = useState<EstadisticasAdmin>({
     totalUsuarios: 0,
     docentesActivos: 0,
     coordinadores: 0,
@@ -48,7 +49,9 @@ export default function PanelAdministracion({
     pctUtilizacion: 0,
   })
 
-  const [loading, setLoading] = useState(true)
+  // Sin datos de la base no se pinta nada inventado: carga, error con reintento o datos reales
+  const [carga, setCarga] = useState<"cargando" | "error" | "ok">("cargando")
+  const [errorCarga, setErrorCarga] = useState("")
   const [activeTab, setActiveTab] =
     useState<"usuarios" | "instituciones" | "auditoria" | "uso">("usuarios")
 
@@ -118,28 +121,29 @@ export default function PanelAdministracion({
     setTimeout(() => setToastMessage(null), 3800)
   }
 
-  const loadData = async () => {
-    setLoading(true)
-    try {
-      const [userList, instList, statsData] = await Promise.all([
-        adminController.getUsuarios(),
-        adminController.getInstituciones(),
-        adminController.getAdminStats(),
-      ])
-      setUsuarios(userList)
-      setInstituciones(instList)
-      setStats(statsData)
-      setAuditLogs(adminController.getAuditLogs())
-      adminController.getEstadosAcceso().then(setEstadosAcceso)
-
-      if (instList.length > 0 && !newInstitucionId) {
-        setNewInstitucionId(instList[0].id)
+  // Recarga tras un cambio: si falla, se queda la lista anterior y solo se avisa
+  const loadData = async (inicial = false) => {
+    if (inicial) setCarga("cargando")
+    const res = await adminController.cargarPanel()
+    if (res.estado === "error") {
+      if (inicial || carga !== "ok") {
+        setErrorCarga(res.mensaje)
+        setCarga("error")
+      } else {
+        showToast("No pudimos actualizar la lista. Lo que ves puede estar desactualizado.", "error")
       }
-    } catch (err) {
-      console.error("[AdminDashboard] Error cargando datos:", err)
-      showToast("Error al sincronizar datos con el servidor", "error")
-    } finally {
-      setLoading(false)
+      return
+    }
+
+    setUsuarios(res.usuarios)
+    setInstituciones(res.instituciones)
+    setStats(res.stats)
+    setAuditLogs(adminController.getAuditLogs())
+    setCarga("ok")
+    adminController.getEstadosAcceso().then(setEstadosAcceso)
+
+    if (res.instituciones.length > 0 && !newInstitucionId) {
+      setNewInstitucionId(res.instituciones[0].id)
     }
   }
 
@@ -149,7 +153,7 @@ export default function PanelAdministracion({
       if (!activo) return
       if (user?.role === "admin") {
         setAcceso("permitido")
-        loadData()
+        loadData(true)
       } else {
         setAcceso("denegado")
       }
@@ -528,7 +532,8 @@ export default function PanelAdministracion({
               <button
                 type="button"
                 onClick={() => setCreateModalOpen(true)}
-                className="btn-pop-ink flex items-center gap-2 rounded-xl bg-ink-950 px-4 py-2.5 text-sm font-bold text-white transition focus:outline-none focus:ring-4 focus:ring-ink-200"
+                disabled={carga !== "ok"}
+                className="btn-pop-ink flex items-center gap-2 rounded-xl bg-ink-950 px-4 py-2.5 text-sm font-bold text-white transition focus:outline-none focus:ring-4 focus:ring-ink-200 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <svg
                   className="size-4"
@@ -545,7 +550,8 @@ export default function PanelAdministracion({
               <button
                 type="button"
                 onClick={() => setSchoolModalOpen(true)}
-                className="flex items-center gap-2 rounded-xl border border-sand-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-sand-800 transition hover:bg-sand-100"
+                disabled={carga !== "ok"}
+                className="flex items-center gap-2 rounded-xl border border-sand-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-sand-800 transition hover:bg-sand-100 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <span>🏫</span>
                 <span>Nuevo Colegio</span>
@@ -554,6 +560,7 @@ export default function PanelAdministracion({
           </div>
 
           {/* 3. Cinta de Métricas Globales (KPIs) */}
+          {carga === "ok" && (
           <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4">
             {/* Card 1: Total Usuarios */}
             <div className="rounded-2xl border border-sand-200 bg-white p-4 shadow-sm">
@@ -643,6 +650,7 @@ export default function PanelAdministracion({
               </p>
             </div>
           </div>
+          )}
 
           {/* 4. Selector de Pestañas Principales */}
           <div className="mt-7 flex items-center gap-2 overflow-x-auto border-b border-sand-300 pb-px">
@@ -656,9 +664,11 @@ export default function PanelAdministracion({
               }`}
             >
               <span>👥 Usuarios y Permisos</span>
-              <span className="rounded-full bg-sand-200 px-2 py-0.5 text-[10px] font-semibold">
-                {usuarios.length}
-              </span>
+              {carga === "ok" && (
+                <span className="rounded-full bg-sand-200 px-2 py-0.5 text-[10px] font-semibold">
+                  {usuarios.length}
+                </span>
+              )}
             </button>
 
             <button
@@ -671,9 +681,11 @@ export default function PanelAdministracion({
               }`}
             >
               <span>🏫 Colegios & Capacidad</span>
-              <span className="rounded-full bg-sand-200 px-2 py-0.5 text-[10px] font-semibold">
-                {instituciones.length}
-              </span>
+              {carga === "ok" && (
+                <span className="rounded-full bg-sand-200 px-2 py-0.5 text-[10px] font-semibold">
+                  {instituciones.length}
+                </span>
+              )}
             </button>
 
             <button
@@ -686,9 +698,11 @@ export default function PanelAdministracion({
               }`}
             >
               <span>📜 Registro de Auditoría</span>
-              <span className="rounded-full bg-sand-200 px-2 py-0.5 text-[10px] font-semibold">
-                {auditLogs.length}
-              </span>
+              {carga === "ok" && (
+                <span className="rounded-full bg-sand-200 px-2 py-0.5 text-[10px] font-semibold">
+                  {auditLogs.length}
+                </span>
+              )}
             </button>
 
             <button
@@ -708,7 +722,11 @@ export default function PanelAdministracion({
 
       {/* 5. Contenido Dinámico de Pestañas */}
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {activeTab === "usuarios" && (
+        {carga !== "ok" && activeTab !== "uso" && (
+          <EstadoCargaAdmin estado={carga} mensaje={errorCarga} onReintentar={() => loadData(true)} />
+        )}
+
+        {carga === "ok" && activeTab === "usuarios" && (
           <div>
             {/* Barra de Filtros */}
             <div className="rounded-2xl border border-sand-200 bg-white p-4 shadow-sm mb-6">
@@ -974,7 +992,7 @@ export default function PanelAdministracion({
         )}
 
         {/* Pestaña 2: Colegios & Capacidad */}
-        {activeTab === "instituciones" && (
+        {carga === "ok" && activeTab === "instituciones" && (
           <div>
             <div className="mb-6 flex items-center justify-between">
               <div>
@@ -1080,7 +1098,7 @@ export default function PanelAdministracion({
         {activeTab === "uso" && <PanelUso />}
 
         {/* Pestaña 3: Auditoría & Cumplimiento */}
-        {activeTab === "auditoria" && (
+        {carga === "ok" && activeTab === "auditoria" && (
           <div className="rounded-2xl border border-sand-300 bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between border-b border-sand-200 pb-4 mb-4">
               <div>
@@ -1698,5 +1716,44 @@ export default function PanelAdministracion({
         />
       )}
     </div>
+  )
+}
+
+function EstadoCargaAdmin({
+  estado,
+  mensaje,
+  onReintentar,
+}: {
+  estado: "cargando" | "error"
+  mensaje: string
+  onReintentar: () => void
+}) {
+  if (estado === "cargando") {
+    return (
+      <div className="space-y-4" aria-busy="true">
+        <p className="text-sm font-medium text-sand-600" role="status">
+          Cargando usuarios y colegios…
+        </p>
+        <div className="h-14 animate-pulse rounded-2xl bg-sand-200/70" />
+        <div className="h-72 animate-pulse rounded-2xl bg-sand-200/70" />
+      </div>
+    )
+  }
+
+  return (
+    <section className="rounded-2xl border border-hint-200 bg-hint-50 p-6" role="alert">
+      <h2 className="font-semibold text-hint-900">No pudimos cargar la administración</h2>
+      <p className="mt-1 text-sm text-hint-900">{mensaje}</p>
+      <p className="mt-1 text-sm text-hint-900">
+        No mostramos datos guardados en este dispositivo para no confundirlos con los reales.
+      </p>
+      <button
+        type="button"
+        onClick={onReintentar}
+        className="mt-4 min-h-11 rounded-xl bg-hint-600 px-4 text-sm font-semibold text-white hover:bg-hint-700"
+      >
+        Reintentar
+      </button>
+    </section>
   )
 }
