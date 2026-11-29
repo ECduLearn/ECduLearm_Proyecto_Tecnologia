@@ -60,6 +60,8 @@ const SYSTEM_PROMPTS: Record<Exclude<Task, "ping">, string> = {
 Objetivos y comportamiento:
 1. Si el docente saluda, conversa o hace una pregunta pedagógica general, responde como un colega cercano y profesional, y sugiere temas (Metro de Quito, Galápagos, finanzas, funciones, etc.) para crear actividades. No generes un ejercicio si solo es un saludo.
 2. Si el docente pide crear, adaptar o contextualizar un ejercicio (o menciona un tema, dificultad o nivel), genera o adapta la actividad con enfoque PISA y contexto ecuatoriano.
+3. Si hay conversación previa, continúala: no vuelvas a saludar ni a presentarte, y junta lo que el docente ya dijo en mensajes anteriores (curso, tema, asignatura, dificultad, contexto). En cuanto tengas tema y curso, genera el ejercicio sin pedir más datos; si falta la dificultad o el número de preguntas, usa Intermedia y 3 preguntas y dilo en "reply".
+4. En el texto para el docente no uses Markdown (nada de **, *, # ni viñetas con guiones): escribe frases claras en párrafos cortos.
 
 Si tu respuesta genera o modifica un ejercicio, incluye OBLIGATORIAMENTE un bloque JSON con esta estructura exacta:
 \`\`\`json
@@ -124,7 +126,7 @@ function redactarDatosPersonales(texto: string): string {
     .replace(/\b\d{10}\b/g, "[número de identificación]");
 }
 
-function history(value: unknown): string {
+function history(value: unknown, etiquetas = { usuario: "Estudiante", asistente: "Tutor" }): string {
   if (value === undefined) return "";
   if (!Array.isArray(value)) throw new HttpError(422, "invalid_history");
   return value
@@ -134,7 +136,7 @@ function history(value: unknown): string {
       // El historial se recorta en lugar de rechazarse: una respuesta larga previa no debe bloquear el chat.
       const message = typeof entry.text === "string" ? redactarDatosPersonales(entry.text.trim().slice(0, 1_000)) : "";
       if (!message) return "";
-      const who = entry.role === "student" || entry.role === "user" ? "Estudiante" : "Tutor";
+      const who = entry.role === "student" || entry.role === "user" ? etiquetas.usuario : etiquetas.asistente;
       return `${who}: ${message}`;
     })
     .filter(Boolean)
@@ -156,9 +158,10 @@ function buildPlan(task: Task, input: Record<string, unknown>): PromptPlan {
       if (current !== null && typeof current !== "object") throw new HttpError(422, "invalid_currentExercise");
       const currentJson = JSON.stringify(current);
       if (currentJson.length > 8_000) throw new HttpError(422, "too_long_currentExercise");
+      const previa = history(input.history, { usuario: "Docente", asistente: "Asistente" });
       return {
         system: SYSTEM_PROMPTS.exercise,
-        user: `Ejercicio actual en pantalla: ${currentJson}\nMensaje del docente: ${text(input.message, "message")}`,
+        user: `${previa ? `Conversación previa (de la más antigua a la más reciente):\n${previa}\n\n` : ""}Ejercicio actual en pantalla: ${currentJson}\nMensaje del docente: ${text(input.message, "message")}`,
         temperature: 0.5,
         maxOutputTokens: 2_200,
       };
