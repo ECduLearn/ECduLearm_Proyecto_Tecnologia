@@ -939,9 +939,9 @@ export default function PanelAdministracion({
                                   onClick={() => setDialogoClave({ usuario: u, fase: "confirmar" })}
                                   disabled={!u.activo}
                                   className="rounded-lg border border-sand-300 bg-sand-50 px-2 py-1 text-[11px] font-semibold text-sand-700 transition hover:bg-sand-200 disabled:cursor-not-allowed disabled:opacity-50"
-                                  title={u.activo ? "Generar una contraseña temporal de un solo uso" : "Activa al usuario para darle acceso"}
+                                  title={u.activo ? "Enviar por correo una contraseña temporal y un enlace de acceso" : "Activa al usuario para darle acceso"}
                                 >
-                                  Contraseña temporal
+                                  Enviar acceso
                                 </button>
 
                                 <button
@@ -1202,18 +1202,20 @@ export default function PanelAdministracion({
 
               <div>
                 <label className="block text-xs font-bold text-sand-800 uppercase tracking-wide">
-                  Correo Electrónico Institucional *
+                  Correo electrónico *
                 </label>
                 <input
                   type="email"
                   required
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
-                  placeholder="Ej. maria.torres@sangabriel.edu.ec"
+                  autoComplete="off"
+                  placeholder="Ej. maria.torres@gmail.com"
                   className="mt-1.5 w-full rounded-xl border border-sand-300 bg-sand-50 px-3 py-2 text-xs font-semibold text-sand-900 outline-none focus:border-ink-600 focus:bg-white focus:ring-2 focus:ring-ink-100"
                 />
                 <p className="mt-1 text-[11px] text-sand-500">
-                  Debe ser el correo con dominio del colegio.
+                  Puede ser Gmail, Outlook o el del colegio. Ahí le llegarán su contraseña temporal y un enlace
+                  para crear la suya.
                 </p>
               </div>
 

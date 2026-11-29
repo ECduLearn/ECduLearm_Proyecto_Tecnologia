@@ -62,11 +62,20 @@ export default function ClaveTemporalDialog({
         {fase === "lista" && clave ? (
           <>
             <h3 id="clave-temporal-titulo" className="text-lg font-bold text-sand-950">
-              Contraseña temporal lista
+              {clave.enviado ? "Acceso enviado por correo" : "Contraseña temporal lista"}
             </h3>
-            <p className="mt-1 text-sm text-sand-600">
-              Entrégasela a <strong>{nombre}</strong> en persona o por un canal privado. No la volverás a ver.
-            </p>
+            {clave.enviado ? (
+              <p className="mt-1 text-sm text-sand-600">
+                Enviamos a <strong>{nombre}</strong> su contraseña temporal y un enlace para crear su propia contraseña.
+                Si el correo no le llega (que revise también la carpeta de spam), compártele estos datos por un canal
+                privado.
+              </p>
+            ) : (
+              <p className="mt-2 rounded-xl border border-hint-200 bg-hint-50 p-3 text-sm text-hint-900" role="status">
+                No pudimos enviar el correo. Entrégale a <strong>{nombre}</strong> esta contraseña en persona o por un
+                canal privado. No la volverás a ver.
+              </p>
+            )}
             <dl className="mt-5 space-y-3 rounded-2xl border border-sand-200 bg-sand-50 p-4">
               <div>
                 <dt className="text-xs font-medium text-sand-500">Correo</dt>
@@ -105,7 +114,7 @@ export default function ClaveTemporalDialog({
             <p className="mt-2 text-sm leading-relaxed text-sand-600">
               {tieneAcceso
                 ? `La contraseña actual de ${nombre} dejará de servir. Tendrá que entrar con la temporal y crear una nueva.`
-                : `Crearemos la cuenta de ${nombre} (${correo}) con una contraseña temporal de 72 horas.`}
+                : `Enviaremos a ${correo} una contraseña temporal de 72 horas y un enlace para que ${nombre} cree su propia contraseña.`}
             </p>
             {fase === "error" && mensaje && (
               <p className="mt-4 rounded-xl border border-hint-200 bg-hint-50 p-3 text-sm text-hint-900" role="alert">
@@ -127,7 +136,7 @@ export default function ClaveTemporalDialog({
                 disabled={fase === "generando"}
                 className="min-h-11 rounded-xl bg-ink-950 px-4 text-sm font-semibold text-white hover:bg-ink-800 disabled:opacity-60"
               >
-                {fase === "generando" ? "Generando…" : fase === "error" ? "Intentar otra vez" : "Generar contraseña"}
+                {fase === "generando" ? "Enviando…" : fase === "error" ? "Intentar otra vez" : tieneAcceso ? "Generar y enviar" : "Enviar acceso"}
               </button>
             </div>
           </>

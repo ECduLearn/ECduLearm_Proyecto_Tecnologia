@@ -141,7 +141,7 @@ function validarClaveNueva(clave: unknown): string {
   return clave;
 }
 
-async function generarClave(admin: SupabaseClient, usuarioId: unknown) {
+async function generarClave(admin: SupabaseClient, usuarioId: unknown, origen: string) {
   if (typeof usuarioId !== "string" || !/^[0-9a-f-]{36}$/i.test(usuarioId)) throw new HttpError(422, "usuario_invalido");
 
   const { data: perfil } = await admin
@@ -151,6 +151,7 @@ async function generarClave(admin: SupabaseClient, usuarioId: unknown) {
     .maybeSingle();
   if (!perfil) throw new HttpError(404, "usuario_no_encontrado");
   if (!perfil.activo) throw new HttpError(409, "usuario_inactivo");
+  if (!(await dominioRecibeCorreo(String(perfil.email_institucional)))) throw new HttpError(422, "correo_sin_buzon");
 
   const clave = claveTemporal();
   const expira = new Date(Date.now() + VIGENCIA_CLAVE_MS).toISOString();
@@ -192,7 +193,70 @@ async function generarClave(admin: SupabaseClient, usuarioId: unknown) {
     await admin.from("usuarios_institucionales").update({ auth_user_id: authId }).eq("id", perfil.id);
   }
 
-  return { clave, expira };
+  const enviado = await enviarAccesoPorCorreo(admin, authId, String(perfil.email_institucional), clave, expira, origen);
+  return { clave, expira, enviado };
+}
+
+// Un correo con las dos vías de entrada: la contraseña temporal y un enlace para crear la propia.
+// La plantilla «Magic link» de Supabase muestra {{ .Data.clave_temporal }}: la clave se pone en los
+// metadatos solo mientras se envía el correo y se borra después, salga bien o no.
+async function enviarAccesoPorCorreo(
+  admin: SupabaseClient,
+  authId: string,
+  correo: string,
+  clave: string,
+  expira: string,
+  origen: string,
+): Promise<boolean> {
+  const vence = new Date(expira).toLocaleString("es-EC", {
+    timeZone: "America/Guayaquil",
+    dateStyle: "long",
+    timeStyle: "short",
+  });
+  const { error: errorMeta } = await admin.auth.admin.updateUserById(authId, {
+    user_metadata: { clave_temporal: clave, clave_temporal_vence: vence },
+  });
+  if (errorMeta) {
+    console.warn("[api/usuarios] no se pudo preparar el correo de acceso:", errorMeta.code ?? errorMeta.status);
+    return false;
+  }
+
+  try {
+    const { error } = await admin.auth.signInWithOtp({
+      email: correo,
+      options: { shouldCreateUser: false, emailRedirectTo: `${origen}/restablecer` },
+    });
+    if (error) {
+      // Sin SMTP propio, Supabase solo entrega a los miembros del equipo; también hay límite por hora
+      console.warn("[api/usuarios] el correo de acceso no salió:", error.code ?? error.status);
+      return false;
+    }
+    return true;
+  } finally {
+    const { error } = await admin.auth.admin.updateUserById(authId, {
+      user_metadata: { clave_temporal: null, clave_temporal_vence: null },
+    });
+    if (error) console.error("[api/usuarios] no se pudo borrar la clave de los metadatos:", error.code ?? error.status);
+  }
+}
+
+// Evita enviar a dominios que no reciben correo (por ejemplo «gmial.com»). Solo sale el dominio, nunca
+// la dirección completa. Si el DNS no responde no se bloquea el alta: la entrega real la confirma el enlace.
+async function dominioRecibeCorreo(correo: string): Promise<boolean> {
+  const dominio = correo.split("@")[1]?.toLowerCase();
+  if (!dominio) return false;
+  try {
+    const res = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(dominio)}&type=MX`, {
+      headers: { accept: "application/dns-json" },
+      signal: AbortSignal.timeout(3_000),
+    });
+    if (!res.ok) return true;
+    const respuesta = (await res.json()) as { Status?: number; Answer?: { type: number }[] };
+    if (respuesta.Status === 3) return false; // NXDOMAIN: el dominio no existe
+    return (respuesta.Answer ?? []).some((registro) => registro.type === 15);
+  } catch {
+    return true;
+  }
 }
 
 async function estados(admin: SupabaseClient) {
@@ -468,7 +532,9 @@ export async function POST(request: Request): Promise<Response> {
     if (accion === "cambiar-clave") return json(200, await cambiarClave(admin, usuario, body.nueva));
 
     await exigirAdmin(admin, usuario);
-    if (accion === "generar-clave") return json(200, await generarClave(admin, body.usuarioId));
+    if (accion === "generar-clave") {
+      return json(200, await generarClave(admin, body.usuarioId, new URL(request.url).origin));
+    }
     if (accion === "uso") return json(200, await uso(admin));
     return json(200, await estados(admin));
   } catch (error) {
