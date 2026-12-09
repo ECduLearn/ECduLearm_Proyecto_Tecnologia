@@ -615,7 +615,7 @@ export default function LandingPage({ onEnterApp, onTeacherLogin, onStudentEnter
               Acerca de
             </h2>
             <p className="mt-2 leading-relaxed [overflow-wrap:anywhere]">
-              Proyecto académico estudiantil de la carrera de Ingeniería de Sistemas de Información de la Pontificia Universidad Católica del Ecuador (PUCE), asignatura Emprendimiento Tecnológico, desarrollado con metodología de aprendizaje-servicio y con el apoyo de la Coordinación de Aprendizaje-Servicio. No es un producto oficial de la PUCE. Profesor tutor: Ing. Francisco Rodríguez, MsC · frodriguez@puce.edu.ec
+              Proyecto académico de Emprendimiento Tecnológico (NRC 2667), PUCE, 2026. No es un producto oficial de la PUCE. Carrera de Ingeniería en Sistemas de Información, desarrollado con metodología de aprendizaje-servicio junto a Fe y Alegría. Profesor tutor: Ing. Francisco Rodríguez, MsC · frodriguez@puce.edu.ec
             </p>
           </section>
           <p className="mt-6 border-t border-sand-300 pt-6 text-[0.8125rem] leading-relaxed text-sand-500">
