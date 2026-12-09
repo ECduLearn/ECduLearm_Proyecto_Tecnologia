@@ -67,6 +67,8 @@ export default function PublicarAulaDialog({
   const [copiado, setCopiado] = useState(false)
   const dialogo = useRef<HTMLElement>(null)
   const enTope = elegidos.length >= MAX_EJERCICIOS_AULA
+  // Desde el panel se publica el ejercicio activo sin selector: la versión se escoge en el asistente
+  const puedeElegirVersion = lista.some((o) => letrasDe(o).length > 1)
 
   useEffect(() => {
     dialogo.current?.querySelector<HTMLElement>("button, input")?.focus()
@@ -192,6 +194,12 @@ export default function PublicarAulaDialog({
               {conLista
                 ? `Elige los ejercicios que resolverán tus estudiantes con el tutor, hasta ${MAX_EJERCICIOS_AULA}. Crearemos un PIN nuevo.`
                 : "Crearemos un PIN nuevo para que tus estudiantes resuelvan este ejercicio con el tutor."}
+            </p>
+            <p className="mt-3 rounded-xl border border-ink-100 bg-ink-50 p-3 text-sm leading-relaxed text-ink-900">
+              Cada PIN lleva una sola versión de cada ejercicio (A, B o C).{" "}
+              {puedeElegirVersion
+                ? "Escoge abajo la versión que verán tus estudiantes. Para otro paralelo, crea otro PIN con otra versión."
+                : "Para escoger la versión, crea las versiones B y C en el asistente y publica desde ahí."}
             </p>
 
             {conLista ? (
