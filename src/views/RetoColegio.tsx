@@ -1,5 +1,5 @@
 import { VERSION_ACUERDO_ESTUDIANTE } from "@/models/acuerdoEstudiante";
-import { FormEvent, ReactNode, useEffect, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
 import ZoneIcon from "@/components/ZoneIcon";
 import { socraticTutorAI } from "@/services/aiService";
 import { estudianteSocraticoController as estudiante } from "@/services/dbService";
@@ -50,6 +50,17 @@ function esIntentoDeCopia(texto: string): boolean {
   return PATRONES_COPIA.some((patron) => normal.includes(patron));
 }
 
+function TituloAyuda({ numero, id, children }: { numero: number; id: string; children: ReactNode }) {
+  return (
+    <h2 id={id} className="flex items-center gap-2 font-semibold text-sand-950">
+      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink-800 text-xs font-bold text-white" aria-hidden="true">
+        {numero}
+      </span>
+      {children}
+    </h2>
+  );
+}
+
 export default function RetoColegio({ header, onTerminar }: { header: (titulo: string) => ReactNode; onTerminar: () => void }) {
   const [estado, setEstado] = useState<Estado>("loading");
   const [sesion, setSesion] = useState<SesionEstudiante | null>(null);
@@ -67,6 +78,25 @@ export default function RetoColegio({ header, onTerminar }: { header: (titulo: s
   const [verificando, setVerificando] = useState(false);
   const [feedback, setFeedback] = useState<"correcta" | "incorrecta" | "registrada" | null>(null);
   const [fallos, setFallos] = useState(0);
+  // En celular el enunciado queda arriba: al bajar a escribir se muestra una barra fija para volver a leerlo
+  const enunciadoRef = useRef<HTMLDivElement>(null);
+  const [enunciadoFuera, setEnunciadoFuera] = useState(false);
+  const [verEnunciado, setVerEnunciado] = useState(false);
+
+  useEffect(() => {
+    const nodo = enunciadoRef.current;
+    if (!nodo || typeof IntersectionObserver === "undefined") return;
+    // 64px: alto del encabezado fijo del estudiante
+    const observador = new IntersectionObserver(([entrada]) => setEnunciadoFuera(!entrada.isIntersecting), {
+      rootMargin: "-64px 0px 0px 0px",
+    });
+    observador.observe(nodo);
+    return () => observador.disconnect();
+  }, [estado, indice]);
+
+  useEffect(() => {
+    if (!enunciadoFuera) setVerEnunciado(false);
+  }, [enunciadoFuera]);
 
   useEffect(() => {
     let activo = true;
@@ -252,7 +282,29 @@ export default function RetoColegio({ header, onTerminar }: { header: (titulo: s
   return (
     <div className="ui-view min-h-screen bg-sand-50 text-sand-950">
       {header(sesion.titulo)}
-      <main className="mx-auto max-w-4xl px-4 py-5 pb-10 sm:px-6 sm:py-8">
+
+      {enunciadoFuera && (
+        <div className="fixed inset-x-0 top-16 z-20 border-b border-sand-200 bg-white/95 shadow-sm backdrop-blur lg:hidden">
+          <button
+            type="button"
+            onClick={() => setVerEnunciado((v) => !v)}
+            aria-expanded={verEnunciado}
+            aria-controls="enunciado-fijo"
+            className="flex min-h-11 w-full items-center gap-2 px-4 text-left text-sm"
+          >
+            <span className="shrink-0 font-semibold text-ink-800">{verEnunciado ? "Ocultar enunciado" : "Ver enunciado"}</span>
+            {!verEnunciado && <span className="min-w-0 flex-1 truncate text-sand-600">{reto.pregunta}</span>}
+          </button>
+          {verEnunciado && (
+            <div id="enunciado-fijo" className="max-h-[45dvh] overflow-y-auto border-t border-sand-200 px-4 pb-4 pt-3">
+              <p className="text-sm leading-7 text-sand-700">{reto.enunciado}</p>
+              <p className="mt-3 whitespace-pre-line text-sm font-semibold leading-6 text-sand-950">{reto.pregunta}</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      <main className="mx-auto max-w-4xl px-4 py-5 pb-10 sm:px-6 sm:py-8 lg:max-w-6xl">
         {sesion.isOffline && (
           <p className="mb-4 flex items-start gap-2 border border-hint-200 bg-hint-50 p-3 text-xs leading-relaxed text-hint-900" role="status">
             <ZoneIcon name="shield" className="mt-0.5 size-4 shrink-0" />
@@ -260,7 +312,9 @@ export default function RetoColegio({ header, onTerminar }: { header: (titulo: s
           </p>
         )}
 
-        <section className="border border-sand-200 bg-white p-5 shadow-sm sm:p-7">
+        <div className="lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-6">
+        {/* En computadora el enunciado queda fijo a la izquierda mientras el estudiante escribe */}
+        <section className="border border-sand-200 bg-white p-5 shadow-sm sm:p-7 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
               <p className="text-xs font-bold uppercase tracking-widest text-ink-800">
@@ -284,7 +338,7 @@ export default function RetoColegio({ header, onTerminar }: { header: (titulo: s
             <div className="h-full rounded-full bg-hint-500 transition-[width] duration-300" style={{ width: `${progreso}%` }} />
           </div>
 
-          <div className="mt-8 border-l-2 border-hint-500 bg-sand-50 p-5 sm:p-6">
+          <div ref={enunciadoRef} className="mt-8 border-l-2 border-hint-500 bg-sand-50 p-5 sm:p-6">
             {reto.contexto && (
               <p className="text-xs font-bold uppercase tracking-widest text-sand-500">{reto.contexto}</p>
             )}
@@ -293,18 +347,37 @@ export default function RetoColegio({ header, onTerminar }: { header: (titulo: s
           </div>
         </section>
 
+        <div className="min-w-0">
+        <section className="mt-4 border border-ink-100 bg-ink-50 p-5 sm:p-6 lg:mt-0" aria-labelledby="ayuda-titulo">
+          <h2 id="ayuda-titulo" className="font-semibold text-ink-950">
+            ¿Necesitas ayuda? Tienes tres formas de pedirla
+          </h2>
+          <ol className="mt-3 space-y-1.5 text-sm leading-relaxed text-ink-900">
+            <li>
+              <strong>1. Pide una pista:</strong> te da una idea para avanzar, de una en una.
+            </li>
+            <li>
+              <strong>2. Marca en qué parte te trabaste:</strong> el tutor te pregunta sobre ese paso.
+            </li>
+            <li>
+              <strong>3. Escríbele al tutor:</strong> cuéntale tu procedimiento o tu duda.
+            </li>
+          </ol>
+          <p className="mt-3 text-xs text-ink-800">Ninguna te da la respuesta final: te ayudan a llegar tú.</p>
+        </section>
+
         <section className="mt-4 border border-sand-200 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="pistas-titulo">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="pistas-titulo" className="flex items-center gap-2 font-semibold text-sand-950">
-              <ZoneIcon name="brain" className="size-5 text-hint-700" />
-              Pistas
-            </h2>
+            <TituloAyuda numero={1} id="pistas-titulo">
+              Pide una pista
+            </TituloAyuda>
             {reto.totalPistas > 0 && (
               <span className="text-xs font-semibold text-sand-500">
                 {pistas.length} de {reto.totalPistas}
               </span>
             )}
           </div>
+          <p className="mt-1 text-xs text-sand-500">Cada pista te acerca un poco más, sin resolver el ejercicio por ti.</p>
 
           {pistas.length > 0 && (
             <ol className="mt-4 space-y-2" aria-live="polite">
@@ -328,10 +401,12 @@ export default function RetoColegio({ header, onTerminar }: { header: (titulo: s
         </section>
 
         <section className="mt-4 border border-sand-200 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="bloqueo-titulo">
-          <h2 id="bloqueo-titulo" className="font-semibold text-sand-950">
-            ¿En qué parte te trabaste?
-          </h2>
-          <p className="mt-1 text-xs text-sand-500">Tu docente solo ve en qué paso se traba la clase, nunca quién eres.</p>
+          <TituloAyuda numero={2} id="bloqueo-titulo">
+            Marca en qué parte te trabaste
+          </TituloAyuda>
+          <p className="mt-1 text-xs text-sand-500">
+            El tutor te hace una pregunta sobre ese paso. Tu docente solo ve en qué paso se traba la clase, nunca quién eres.
+          </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {PASOS.map((paso) => (
               <button
@@ -353,16 +428,13 @@ export default function RetoColegio({ header, onTerminar }: { header: (titulo: s
         </section>
 
         <section className="mt-4 flex flex-col overflow-hidden border border-sand-200 bg-white shadow-sm" aria-labelledby="tutor-titulo">
-          <div className="flex items-center justify-between border-b border-sand-200 px-5 py-4">
+          <div className="flex items-center justify-between border-b border-sand-200 px-5 py-4 sm:px-7">
             <div className="flex items-center gap-3">
-              <span className="grid size-10 place-items-center rounded-xl bg-ink-100 text-ink-900">
-                <ZoneIcon name="sparkles" className="size-5" />
-              </span>
               <div>
-                <h2 id="tutor-titulo" className="font-semibold text-sand-950">
-                  Tutor Socrático
-                </h2>
-                <p className="text-xs text-sand-500">Te guía con preguntas, sin darte la respuesta</p>
+                <TituloAyuda numero={3} id="tutor-titulo">
+                  Escríbele al tutor
+                </TituloAyuda>
+                <p className="mt-1 text-xs text-sand-500">Cuéntale qué hiciste o qué no entiendes. Te guía con preguntas, sin darte la respuesta.</p>
               </div>
             </div>
           </div>
@@ -515,6 +587,8 @@ export default function RetoColegio({ header, onTerminar }: { header: (titulo: s
             </button>
           )}
         </form>
+        </div>
+        </div>
 
         <p className="mt-5 flex items-center justify-center gap-2 text-center text-xs text-sand-500">
           <ZoneIcon name="shield" className="size-4 text-ink-700" />
