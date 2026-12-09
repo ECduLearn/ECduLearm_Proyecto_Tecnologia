@@ -73,6 +73,46 @@ Las contraseñas nunca se publican en este repositorio.
 
 ---
 
+## 🌐 Versión publicada y materiales
+
+| Recurso | Enlace |
+| :--- | :--- |
+| **Aplicación publicada** | https://app.ecdulearn.workers.dev |
+| **Manual de usuario (PDF)** | [`public/manual/Manual_Usuario_ECduLearn.pdf`](public/manual/Manual_Usuario_ECduLearn.pdf) · en la app: https://app.ecdulearn.workers.dev/manual/Manual_Usuario_ECduLearn.pdf |
+| **Video de demostración** | _Se agrega el enlace al publicar el video._ |
+
+---
+
+## 🔒 Protección de datos personales
+
+ECduLearn cumple la Ley Orgánica de Protección de Datos Personales del Ecuador (2021) con el principio de minimización: solo guarda lo indispensable para que funcione.
+
+| Dato | Para qué se usa | Dónde se guarda | Quién lo ve | Cómo se borra |
+| :--- | :--- | :--- | :--- | :--- |
+| Docente: nombre, correo, contraseña, rol, asignatura y último acceso | Iniciar sesión y mostrar su panel | Supabase Auth (contraseña con hash, nunca en texto plano) y PostgreSQL | El docente y la administración de su institución | El docente borra su cuenta en **Ajustes** |
+| Ejercicios y planificaciones ERCA | Trabajo del docente | PostgreSQL en Supabase, protegido con Row Level Security | El docente dueño y su institución | El docente los elimina desde su panel |
+| Alias anónimo del estudiante y PIN de aula | Entrar al aula | Tabla de sesiones anónimas | El docente del aula, solo en cifras agregadas | Al cerrar el aula o la sesión |
+| Avance, pistas usadas e intentos | Saber en qué paso se bloquea el estudiante | PostgreSQL, sin nombre ni contacto | El docente del aula | Junto con la sesión anónima |
+| Mensajes del estudiante con el tutor | Mostrar al docente los resultados del grupo | PostgreSQL; se procesan con Google Gemini fuera del Ecuador | El docente del aula | Junto con la sesión anónima |
+
+* **Estudiantes (menores de edad):** antes de entrar aceptan un acuerdo («Tengo 15 años o más y acepto…») que explica qué se guarda. No entregan nombre, correo, teléfono ni foto. Entran solo con el PIN de aula de 6 caracteres y reciben un alias anónimo. No escriben directamente en tablas: todo pasa por funciones RPC con token de sesión, y la respuesta correcta nunca llega al navegador.
+* **Texto enviado a la IA:** la función del servidor borra correos y teléfonos antes de enviar el texto a Google Gemini. La clave de la IA vive solo en el servidor.
+* **Transporte:** todo el tráfico viaja por HTTPS.
+* Para estudiantes menores de 15 años, el consentimiento lo da su representante legal a través de la institución.
+* **Docentes:** aceptan el acuerdo de privacidad en el primer ingreso y pueden consultarlo después desde su panel.
+
+---
+
+## 🎓 Créditos
+
+Proyecto académico de Emprendimiento Tecnológico (NRC 2667), PUCE, 2026. No es un producto oficial de la PUCE.
+
+* **Profesor tutor:** Ing. Francisco Rodríguez, MsC.
+* **Organización aliada:** Fe y Alegría (aprendizaje-servicio).
+* **Equipo:** Ariel Fabricio Chacha Pilco, Melissa Dayana Molina Sierra y Joan Sebastian Santacruz Villamarin.
+
+---
+
 ## 📄 Licencia
 
 Distribuido bajo la Licencia MIT. Consulta el archivo [`LICENSE`](LICENSE) para más detalles.
