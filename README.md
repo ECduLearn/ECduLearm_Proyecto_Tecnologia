@@ -17,7 +17,7 @@ Plataforma educativa web (HTTPS y PWA) diseñada para colegios del Ecuador (1ro 
 
 | Integrante | Rol | Responsabilidad Principal |
 | :--- | :--- | :--- |
-| **Ariel Fabricio Chacha Pilco** | Scrum Master, Tech Lead, Frontend e IA | `src/`, `public/`, `api/`, `index.html`, configuración de Vite y Vercel |
+| **Ariel Fabricio Chacha Pilco** | Scrum Master, Tech Lead, Frontend e IA | `src/`, `public/`, `api/`, `index.html`, configuración de Vite y de Cloudflare Workers |
 | **Melissa Dayana Molina Sierra** | Product Owner, UX/UI | Sistema de diseño y validación de usabilidad |
 | **Joan Sebastian Santacruz Villamarin** | Backend y Base de Datos | [`supabase/`](supabase) (PostgreSQL 3FN, RLS, funciones RPC y migraciones) |
 
@@ -31,6 +31,9 @@ Plataforma educativa web (HTTPS y PWA) diseñada para colegios del Ecuador (1ro 
   * [`dbService.ts`](src/services/dbService.ts): Controladores conectados a Supabase PostgreSQL (`authController`, `ejerciciosController`, `planificacionesController`, `aulasController`, `estudianteSocraticoController`, `metricasController`, `reporteController`, `adminController`) con respaldo local determinista.
   * [`aiService.ts`](src/services/aiService.ts): Cliente hacia la función serverless `/api/ai` con *timeout* y *fallback* local determinista.
   * [`pinService.ts`](src/services/pinService.ts): Generación criptográfica (`crypto.getRandomValues`) y validación de códigos PIN de 6 caracteres.
+* **Despliegue (Cloudflare Workers):**
+  * [`worker/index.ts`](worker/index.ts): Entrada del Worker. Sirve la app compilada (`dist/`) y dirige `/api/ai` y `/api/usuarios` a las mismas funciones de `api/`. Un cron diario mantiene activo el proyecto gratuito de Supabase.
+  * [`wrangler.jsonc`](wrangler.jsonc): Configuración del Worker publicado en https://app.ecdulearn.workers.dev y de los secretos que exige.
 * **Capa Serverless (`api/`):**
   * [`ai.ts`](api/ai.ts): Único punto que se comunica con Google Gemini (`GEMINI_API_KEY` en el servidor). Aloja los *system prompts* (incluido el candado pedagógico anti-copia), valida entradas, verifica el origen, limita peticiones por IP y tipo de tarea, y borra datos personales antes de enviar texto al modelo.
   * [`usuarios.ts`](api/usuarios.ts): Única pieza con la clave `SUPABASE_SERVICE_ROLE_KEY`. Crea cuentas docentes con contraseña temporal de un solo uso y calcula las métricas de uso para administración.
@@ -49,8 +52,10 @@ Plataforma educativa web (HTTPS y PWA) diseñada para colegios del Ecuador (1ro 
 ```bash
 pnpm install             # instalar dependencias respetando pnpm-lock.yaml
 pnpm dev                 # servidor de desarrollo local (incluye /api/ai)
-pnpm typecheck           # verificación estática de tipos (tsc --noEmit)
-pnpm build               # compilación de producción (tsc --noEmit + vite build)
+pnpm typecheck           # verificación estática de tipos (app y Worker)
+pnpm build               # compilación de producción (tipos + vite build)
+pnpm cf:dev              # compilar y probar el Worker de Cloudflare en local
+pnpm cf:deploy           # compilar y publicar en Cloudflare Workers
 ```
 
 ### Variables de Entorno (`.env`)
@@ -58,6 +63,8 @@ Copia `.env.example` en `.env`:
 * `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`: URL y clave pública `anon` del proyecto Supabase.
 * `GEMINI_API_KEY`: Clave privada de Google Gemini (leída únicamente en el servidor por `api/ai.ts`, **sin** prefijo `VITE_`).
 * `SUPABASE_SERVICE_ROLE_KEY`: Clave de servicio de Supabase (solo servidor, la usa `api/usuarios.ts`). Da control total de la base: nunca lleva prefijo `VITE_` ni se sube al repositorio.
+
+En Cloudflare, las claves del servidor se cargan como secretos con `wrangler secret put <NOMBRE>`: `GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_URL` y `SUPABASE_ANON_KEY`. El despliegue falla si falta alguna.
 
 ---
 
@@ -80,6 +87,24 @@ Las contraseñas nunca se publican en este repositorio.
 | **Aplicación publicada** | https://app.ecdulearn.workers.dev |
 | **Manual de usuario (PDF)** | [`public/manual/Manual_Usuario_ECduLearn.pdf`](public/manual/Manual_Usuario_ECduLearn.pdf) · en la app: https://app.ecdulearn.workers.dev/manual/Manual_Usuario_ECduLearn.pdf |
 | **Video de demostración** | _Se agrega el enlace al publicar el video._ |
+| **Business Model Canvas (diciembre 2026)** | [`entregables/Equipo_ECduLearn_BMC_v2.pdf`](entregables/Equipo_ECduLearn_BMC_v2.pdf) |
+| **Plan financiero (Excel)** | [`entregables/PE_ECduLearn_Equipo.xlsx`](entregables/PE_ECduLearn_Equipo.xlsx) |
+
+---
+
+## 📊 Plan financiero
+
+| Indicador | Valor |
+| :--- | :--- |
+| Precio (tentativo) | USD 8 por docente activo al mes, pagado por el colegio |
+| Costos fijos (fase comercial) | USD 116,24 al mes (el piloto hoy cuesta USD 0) |
+| Costo variable por docente | USD 0,648 al mes (IA ≈ 0,248 + pasarela de pago 5 %) |
+| Margen de contribución | USD 7,352 por docente |
+| Punto de equilibrio | 16 docentes que pagan (≈ 3 a 4 colegios) |
+| VAN a 3 años (tasa 15 %, contando las horas del equipo) | USD 7 688,15 |
+| TIR (contando las horas del equipo) | 131,68 % |
+
+El precio, el consumo de IA y el crecimiento son supuestos del equipo, a validar con los colegios.
 
 ---
 
@@ -91,12 +116,13 @@ ECduLearn cumple la Ley Orgánica de Protección de Datos Personales del Ecuador
 | :--- | :--- | :--- | :--- | :--- |
 | Docente: nombre, correo, contraseña, rol, asignatura y último acceso | Iniciar sesión y mostrar su panel | Supabase Auth (contraseña con hash, nunca en texto plano) y PostgreSQL | El docente y la administración de su institución | El docente borra su cuenta en **Ajustes** |
 | Ejercicios y planificaciones ERCA | Trabajo del docente | PostgreSQL en Supabase, protegido con Row Level Security | El docente dueño y su institución | El docente los elimina desde su panel |
-| Alias anónimo del estudiante y PIN de aula | Entrar al aula | Tabla de sesiones anónimas | El docente del aula, solo en cifras agregadas | Al cerrar el aula o la sesión |
+| Alias anónimo del estudiante y PIN de aula | Entrar al aula | Tabla de sesiones anónimas | El docente del aula, solo en cifras agregadas | La administración ejecuta la purga de sesiones de más de 365 días ([`fn_purgar_datos_anonimos`](supabase/schema.sql)) |
 | Avance, pistas usadas e intentos | Saber en qué paso se bloquea el estudiante | PostgreSQL, sin nombre ni contacto | El docente del aula | Junto con la sesión anónima |
 | Mensajes del estudiante con el tutor | Mostrar al docente los resultados del grupo | PostgreSQL; se procesan con Google Gemini fuera del Ecuador | El docente del aula | Junto con la sesión anónima |
 
 * **Estudiantes (menores de edad):** antes de entrar aceptan un acuerdo («Tengo 15 años o más y acepto…») que explica qué se guarda. No entregan nombre, correo, teléfono ni foto. Entran solo con el PIN de aula de 6 caracteres y reciben un alias anónimo. No escriben directamente en tablas: todo pasa por funciones RPC con token de sesión, y la respuesta correcta nunca llega al navegador.
-* **Texto enviado a la IA:** la función del servidor borra correos y teléfonos antes de enviar el texto a Google Gemini. La clave de la IA vive solo en el servidor.
+* **Texto enviado a la IA:** la función del servidor borra correos, teléfonos y cédulas antes de enviar el texto a Google Gemini, y nunca envía el nombre, el correo ni el colegio del usuario. La clave de la IA vive solo en el servidor. El proyecto usa hoy el plan gratuito de la API de Gemini; en ese plan Google puede conservar los textos y usarlos para mejorar sus servicios, según sus [términos de la API](https://ai.google.dev/gemini-api/terms).
+* **Servicios que tratan los datos:** Cloudflare (aloja la app y las funciones del servidor), Supabase (base de datos y cuentas) y Google Gemini (IA). Los tres funcionan fuera del Ecuador. Los registros del Worker no guardan el contenido de las peticiones.
 * **Transporte:** todo el tráfico viaja por HTTPS.
 * Para estudiantes menores de 15 años, el consentimiento lo da su representante legal a través de la institución.
 * **Docentes:** aceptan el acuerdo de privacidad en el primer ingreso y pueden consultarlo después desde su panel.
